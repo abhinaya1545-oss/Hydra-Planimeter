@@ -228,20 +228,12 @@
         <!-- HUD -->
         <header class="hud-bar">
           <div class="hud-item">
-            <span class="hud-label">Sector</span>
+            <span class="hud-label">Level / Sector</span>
             <span id="hud-level" class="hud-level-name">1. Training Basin</span>
           </div>
-          <div class="hud-item">
-            <span class="hud-label">Timer</span>
-            <span id="hud-timer" class="hud-value cyan">180s</span>
-          </div>
-          <div class="hud-item">
-            <span class="hud-label">Moves</span>
-            <span id="hud-moves" class="hud-value">0</span>
-          </div>
-          <div class="hud-item">
-            <span class="hud-label">Committed / Target</span>
-            <span id="hud-area" class="hud-value success">0.00 / 10</span>
+          <div class="hud-item hud-highlight">
+            <span class="hud-label">Current / Target</span>
+            <span id="hud-area" class="hud-value cyan">0.00 / 10</span>
           </div>
           <div class="hud-item">
             <span class="hud-label">Live Trace</span>
@@ -250,6 +242,14 @@
           <div class="hud-item">
             <span class="hud-label">Orientation</span>
             <span id="hud-orientation" class="hud-value">--</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Moves</span>
+            <span id="hud-moves" class="hud-value">0</span>
+          </div>
+          <div class="hud-item hud-highlight">
+            <span class="hud-label">Time Left</span>
+            <span id="hud-timer" class="hud-value cyan">180s</span>
           </div>
         </header>
 
