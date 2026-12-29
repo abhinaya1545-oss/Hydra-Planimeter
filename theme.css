@@ -2,13 +2,13 @@
 
 :root {
   /* Core Palette */
-  --bg-deepest: #020b16;
-  --bg-navy: #041526;
-  --bg-ocean: #07223a;
-  --bg-panel: rgba(6, 28, 49, 0.86);
-  --bg-panel-solid: #061c31;
-  --bg-card: rgba(9, 40, 68, 0.72);
-  --bg-card-hover: rgba(14, 58, 94, 0.88);
+  --bg-deepest: #010814;
+  --bg-navy: #021229;
+  --bg-ocean: #052242;
+  --bg-panel: rgba(3, 20, 42, 0.88);
+  --bg-panel-solid: #03142a;
+  --bg-card: rgba(6, 30, 58, 0.78);
+  --bg-card-hover: rgba(10, 48, 86, 0.9);
 
   /* Aquatic Accents */
   --teal-deep: #0b5d69;

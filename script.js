@@ -891,11 +891,18 @@
    * Canvas Rendering
    * ------------------------------------------------------------------ */
   function render() {
-    // Deep ocean base gradient
-    const bg = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    bg.addColorStop(0, "#041628");
-    bg.addColorStop(0.5, "#06253f");
-    bg.addColorStop(1, "#041c31");
+    // Deep navy aquatic base gradient
+    const bg = ctx.createRadialGradient(
+      CANVAS_WIDTH * 0.5,
+      CANVAS_HEIGHT * 0.45,
+      40,
+      CANVAS_WIDTH * 0.5,
+      CANVAS_HEIGHT * 0.5,
+      CANVAS_WIDTH * 0.72
+    );
+    bg.addColorStop(0, "#052a4f");
+    bg.addColorStop(0.55, "#031936");
+    bg.addColorStop(1, "#010c1f");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
