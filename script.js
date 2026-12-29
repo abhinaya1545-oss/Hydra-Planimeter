@@ -188,7 +188,7 @@
       sfx: true,
       grid: true,
       preview: true,
-      speed: 280
+      speed: 180
     };
   }
 
@@ -201,7 +201,7 @@
         sfx: parsed.sfx !== false,
         grid: parsed.grid !== false,
         preview: parsed.preview !== false,
-        speed: clamp(Number(parsed.speed) || 280, 180, 420)
+        speed: clamp(Number(parsed.speed) || 180, 120, 300)
       };
     } catch {
       return defaultSettings();
@@ -1488,6 +1488,7 @@
     // Keyboard controls
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", () => state.keys.clear());
     window.addEventListener("resize", configureCanvasResolution);
   }
 
