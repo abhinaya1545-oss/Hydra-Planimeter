@@ -98,6 +98,32 @@
         { points: [[0, 270], [280, 270], [600, 270], [900, 270]], width: 100 },
         { points: [[0, 420], [320, 445], [580, 360], [900, 440]], width: 86 }
       ]
+    },
+    {
+      id: 5,
+      name: "Abyssal Lockworks",
+      difficulty: "Hard",
+      targetArea: 40,
+      timeLimit: 300,
+      description: "Final gauntlet of narrow sluice gates and staggered concrete piers. Plan every loop carefully!",
+      start: { x: 76, y: 270 },
+      obstacles: [
+        { type: "circle", x: 190, y: 120, r: 30 },
+        { type: "circle", x: 190, y: 420, r: 30 },
+        { type: "rect", x: 265, y: 205, w: 46, h: 130 },
+        { type: "rect", x: 420, y: 40, w: 48, h: 145 },
+        { type: "rect", x: 420, y: 355, w: 48, h: 145 },
+        { type: "circle", x: 444, y: 270, r: 26 },
+        { type: "rect", x: 585, y: 195, w: 46, h: 150 },
+        { type: "circle", x: 720, y: 115, r: 34 },
+        { type: "circle", x: 720, y: 425, r: 34 },
+        { type: "rect", x: 790, y: 230, w: 42, h: 80 }
+      ],
+      channels: [
+        { points: [[0, 100], [280, 80], [450, 220], [640, 85], [900, 110]], width: 78 },
+        { points: [[0, 270], [300, 270], [600, 270], [900, 270]], width: 82 },
+        { points: [[0, 440], [280, 460], [450, 320], [640, 455], [900, 430]], width: 78 }
+      ]
     }
   ];
 
