@@ -765,20 +765,89 @@
           hit = true;
         }
       } else if (obs.type === "rect") {
-        const closestX = clamp(pos.x, obs.x, obs.x + obs.w);
-        const closestY = clamp(pos.y, obs.y, obs.y + obs.h);
-        const dx = pos.x - closestX;
-        const dy = pos.y - closestY;
-        const dSq = dx * dx + dy * dy;
-        if (dSq < WHEEL_RADIUS * WHEEL_RADIUS) {
-          const d = Math.sqrt(dSq);
-          if (d > 0.0001) {
-            const push = WHEEL_RADIUS - d;
-            pos.x += (dx / d) * push;
-            pos.y += (dy / d) * push;
-          } else {
-            pos.y = obs.y - WHEEL_RADIUS;
+        if (obs.angle) {
+          // Oriented bounding box (angled barrier) collision in local space
+          const cx = obs.x + obs.w * 0.5;
+          const cy = obs.y + obs.h * 0.5;
+          const cos = Math.cos(-obs.angle);
+          const sin = Math.sin(-obs.angle);
+          const relX = pos.x - cx;
+          const relY = pos.y - cy;
+          const localX = relX * cos - relY * sin;
+          const localY = relX * sin + relY * cos;
+
+          const hw = obs.w * 0.5;
+          const hh = obs.h * 0.5;
+          const closestX = clamp(localX, -hw, hw);
+          const closestY = clamp(localY, -hh, hh);
+          const dx = localX - closestX;
+          const dy = localY - closestY;
+          const dSq = dx * dx + dy * dy;
+
+          if (dSq < WHEEL_RADIUS * WHEEL_RADIUS) {
+            const d = Math.sqrt(dSq);
+            let pushLX = 0;
+            let pushLY = 0;
+            if (d > 0.0001) {
+              const push = WHEEL_RADIUS - d;
+              pushLX = (dx / d) * push;
+              pushLY = (dy / d) * push;
+            } else {
+              // Center inside box: push out along nearest face
+              const overlapX = hw - Math.abs(localX) + WHEEL_RADIUS;
+              const overlapY = hh - Math.abs(localY) + WHEEL_RADIUS;
+              if (overlapX < overlapY) pushLX = localX < 0 ? -overlapX : overlapX;
+              else pushLY = localY < 0 ? -overlapY : overlapY;
+            }
+            const wCos = Math.cos(obs.angle);
+            const wSin = Math.sin(obs.angle);
+            pos.x += pushLX * wCos - pushLY * wSin;
+            pos.y += pushLX * wSin + pushLY * wCos;
+            hit = true;
           }
+        } else {
+          const closestX = clamp(pos.x, obs.x, obs.x + obs.w);
+          const closestY = clamp(pos.y, obs.y, obs.y + obs.h);
+          const dx = pos.x - closestX;
+          const dy = pos.y - closestY;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < WHEEL_RADIUS * WHEEL_RADIUS) {
+            const d = Math.sqrt(dSq);
+            if (d > 0.0001) {
+              const push = WHEEL_RADIUS - d;
+              pos.x += (dx / d) * push;
+              pos.y += (dy / d) * push;
+            } else {
+              const overlapL = pos.x - obs.x + WHEEL_RADIUS;
+              const overlapR = obs.x + obs.w - pos.x + WHEEL_RADIUS;
+              const overlapT = pos.y - obs.y + WHEEL_RADIUS;
+              const overlapB = obs.y + obs.h - pos.y + WHEEL_RADIUS;
+              const minO = Math.min(overlapL, overlapR, overlapT, overlapB);
+              if (minO === overlapL) pos.x -= overlapL;
+              else if (minO === overlapR) pos.x += overlapR;
+              else if (minO === overlapT) pos.y -= overlapT;
+              else pos.y += overlapB;
+            }
+            hit = true;
+          }
+        }
+      } else if (obs.type === "segment") {
+        // Capsule / angled barrier segment collision
+        const abx = obs.x2 - obs.x1;
+        const aby = obs.y2 - obs.y1;
+        const abLenSq = abx * abx + aby * aby;
+        const t = abLenSq > 0.0001 ? clamp(((pos.x - obs.x1) * abx + (pos.y - obs.y1) * aby) / abLenSq, 0, 1) : 0;
+        const cx = obs.x1 + abx * t;
+        const cy = obs.y1 + aby * t;
+        const dx = pos.x - cx;
+        const dy = pos.y - cy;
+        const d = Math.hypot(dx, dy);
+        const minD = (obs.thickness ? obs.thickness * 0.5 : 6) + WHEEL_RADIUS;
+        if (d < minD) {
+          const nx = d > 0.0001 ? dx / d : 0;
+          const ny = d > 0.0001 ? dy / d : -1;
+          pos.x = cx + nx * minD;
+          pos.y = cy + ny * minD;
           hit = true;
         }
       }
