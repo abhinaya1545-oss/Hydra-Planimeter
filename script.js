@@ -104,12 +104,40 @@
   /* ------------------------------------------------------------------
    * Shoelace Formula Math Utilities
    * ------------------------------------------------------------------ */
+  function isValidPoint(p) {
+    return p !== null && typeof p === "object" && Number.isFinite(p.x) && Number.isFinite(p.y);
+  }
+
   function computeSignedAreaPx(points) {
     if (!Array.isArray(points) || points.length < 3) return 0;
-    let sum = 0;
+
+    // Filter invalid points without mutating the original trace array
+    const clean = [];
     for (let i = 0; i < points.length; i++) {
-      const p1 = points[i];
-      const p2 = points[(i + 1) % points.length];
+      const p = points[i];
+      if (!isValidPoint(p)) continue;
+      if (clean.length > 0) {
+        const prev = clean[clean.length - 1];
+        if (Math.hypot(p.x - prev.x, p.y - prev.y) < 1e-6) continue;
+      }
+      clean.push(p);
+    }
+
+    // Prevent duplicate closing segment when last point equals first point
+    if (clean.length >= 2) {
+      const first = clean[0];
+      const last = clean[clean.length - 1];
+      if (Math.hypot(last.x - first.x, last.y - first.y) < 1e-6) {
+        clean.pop();
+      }
+    }
+
+    if (clean.length < 3) return 0;
+
+    let sum = 0;
+    for (let i = 0; i < clean.length; i++) {
+      const p1 = clean[i];
+      const p2 = clean[(i + 1) % clean.length];
       sum += p1.x * p2.y - p2.x * p1.y;
     }
     return sum * 0.5;
@@ -417,17 +445,21 @@
 
   function updateHUD() {
     const liveMetrics = computeAreaMetrics(state.activeTrace);
-    const totalUnits = state.committedArea;
+    const committed = state.committedArea;
+    const previewTotal = committed + (state.activeTrace.length >= 3 ? liveMetrics.units : 0);
     const target = state.level.targetArea;
-    const pct = clamp((totalUnits / target) * 100, 0, 100);
+    const pct = clamp((committed / target) * 100, 0, 100);
 
     ui.hudLevel.textContent = `${state.level.id}. ${state.level.name}`;
     ui.hudTimer.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
     ui.hudTimer.className = "hud-value " + (state.timeLeft <= 20 ? "danger" : state.timeLeft <= 45 ? "warning" : "cyan");
     ui.hudMoves.textContent = String(state.moves);
-    ui.hudArea.textContent = `${totalUnits.toFixed(2)} / ${target}`;
-    ui.hudArea.className = "hud-value " + (totalUnits >= target ? "success" : "cyan");
-    ui.hudLiveArea.textContent = liveMetrics.units.toFixed(2);
+    ui.hudArea.textContent = `${committed.toFixed(2)} / ${target}`;
+    ui.hudArea.className = "hud-value " + (committed >= target ? "success" : "cyan");
+    ui.hudLiveArea.textContent =
+      state.activeTrace.length >= 3
+        ? `+${liveMetrics.units.toFixed(2)} (${previewTotal.toFixed(2)})`
+        : "0.00";
     ui.hudOrientation.textContent = liveMetrics.orientation;
     ui.progressFill.style.width = `${pct}%`;
   }
