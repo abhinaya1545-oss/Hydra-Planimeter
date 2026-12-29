@@ -1307,16 +1307,18 @@
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    // Dashed closing vector preview
+    // Animated dashed closing vector preview
     if (state.settings.preview && pts.length >= 2) {
       ctx.setLineDash([7, 6]);
+      ctx.lineDashOffset = -state.waterTime * 28;
       ctx.beginPath();
       ctx.moveTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
       ctx.lineTo(pts[0].x, pts[0].y);
-      ctx.strokeStyle = "rgba(150, 245, 253, 0.72)";
+      ctx.strokeStyle = "rgba(150, 245, 253, 0.78)";
       ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
     }
 
     // Start anchor marker
@@ -1376,6 +1378,18 @@
     ctx.beginPath();
     ctx.arc(0, 0, WHEEL_RADIUS * 2.15, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle pulsing sonar survey ring
+    const pulsePhase = (state.waterTime * 0.85) % 1;
+    const sonarR = WHEEL_RADIUS + 4 + pulsePhase * 22;
+    const sonarAlpha = (1 - pulsePhase) * (bumpFlash > 0 ? 0.5 : 0.34);
+    ctx.beginPath();
+    ctx.arc(0, 0, sonarR, 0, Math.PI * 2);
+    ctx.strokeStyle = bumpFlash > 0
+      ? `rgba(255, 91, 110, ${sonarAlpha.toFixed(3)})`
+      : `rgba(56, 232, 245, ${sonarAlpha.toFixed(3)})`;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
 
     // Pale mint wheel body with subtle radial depth
     const bodyGrad = ctx.createRadialGradient(-4, -5, 2, 0, 0, WHEEL_RADIUS);

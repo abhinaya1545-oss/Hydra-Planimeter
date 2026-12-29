@@ -145,7 +145,19 @@ body::before {
   border-radius: 50%;
   background: radial-gradient(circle, rgba(56, 232, 245, 0.16), rgba(1, 12, 31, 0.85));
   box-shadow: 0 0 18px rgba(56, 232, 245, 0.25);
+  animation: emblemPulse 3.6s ease-in-out infinite;
   flex-shrink: 0;
+}
+
+@keyframes emblemPulse {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(56, 232, 245, 0.25);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(56, 232, 245, 0.48), 0 0 10px rgba(44, 232, 162, 0.28);
+    transform: scale(1.04);
+  }
 }
 
 .brand-meta {
@@ -839,10 +851,27 @@ body::before {
 .area-progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--teal-bright), var(--cyan), var(--success));
+  background: linear-gradient(
+    90deg,
+    var(--teal-bright) 0%,
+    var(--cyan) 35%,
+    var(--success) 70%,
+    var(--cyan) 100%
+  );
+  background-size: 200% 100%;
   border-radius: var(--radius-pill);
   transition: width 220ms var(--ease-smooth);
+  animation: progressShimmer 2.8s linear infinite;
   box-shadow: 0 0 12px rgba(56, 232, 245, 0.6);
+}
+
+@keyframes progressShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
 }
 
 /* Canvas Stage */
