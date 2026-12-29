@@ -12,7 +12,7 @@
   const MIN_SEAL_POINTS = 3;
   const MIN_SEAL_AREA = 0.25;
   const MIN_POINT_DIST = 6;
-  const WHEEL_RADIUS = 13;
+  const WHEEL_RADIUS = 19;
   const STORAGE_PROGRESS_KEY = "hydra_planimeter_progress_v1";
   const STORAGE_SETTINGS_KEY = "hydra_planimeter_settings_v1";
 
@@ -1235,40 +1235,73 @@
     ctx.save();
     ctx.translate(x, y);
 
-    // Outer glow halo
-    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, WHEEL_RADIUS * 2.2);
-    glow.addColorStop(0, bumpFlash > 0 ? "rgba(255, 91, 110, 0.55)" : "rgba(56, 232, 245, 0.45)");
+    // Outer ambient glow halo
+    const glow = ctx.createRadialGradient(0, 0, WHEEL_RADIUS * 0.4, 0, 0, WHEEL_RADIUS * 2.15);
+    glow.addColorStop(0, bumpFlash > 0 ? "rgba(255, 91, 110, 0.52)" : "rgba(56, 232, 245, 0.42)");
+    glow.addColorStop(0.55, bumpFlash > 0 ? "rgba(255, 91, 110, 0.14)" : "rgba(44, 232, 162, 0.14)");
     glow.addColorStop(1, "rgba(56, 232, 245, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(0, 0, WHEEL_RADIUS * 2.2, 0, Math.PI * 2);
+    ctx.arc(0, 0, WHEEL_RADIUS * 2.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating spokes
+    // Pale mint wheel body with subtle radial depth
+    const bodyGrad = ctx.createRadialGradient(-4, -5, 2, 0, 0, WHEEL_RADIUS);
+    if (bumpFlash > 0) {
+      bodyGrad.addColorStop(0, "#ffd4da");
+      bodyGrad.addColorStop(1, "#ff7d8e");
+    } else {
+      bodyGrad.addColorStop(0, "#e6fff8");
+      bodyGrad.addColorStop(0.65, "#bdfbe9");
+      bodyGrad.addColorStop(1, "#7ee6cb");
+    }
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, WHEEL_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eight rotating spokes
     ctx.save();
     ctx.rotate(angle);
-    ctx.strokeStyle = bumpFlash > 0 ? "#ff9ba7" : "#8ff4fc";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 4; i++) {
-      const a = (Math.PI / 2) * i;
+    ctx.strokeStyle = bumpFlash > 0 ? "#8c2233" : "#0b6e78";
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
-      ctx.lineTo(Math.cos(a) * (WHEEL_RADIUS - 2), Math.sin(a) * (WHEEL_RADIUS - 2));
+      ctx.moveTo(Math.cos(a) * 5.5, Math.sin(a) * 5.5);
+      ctx.lineTo(Math.cos(a) * (WHEEL_RADIUS - 2.5), Math.sin(a) * (WHEEL_RADIUS - 2.5));
       ctx.stroke();
     }
     ctx.restore();
 
-    // Outer rim
+    // Inner depth ring
+    ctx.beginPath();
+    ctx.arc(0, 0, WHEEL_RADIUS - 2.5, 0, Math.PI * 2);
+    ctx.strokeStyle = bumpFlash > 0 ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Aqua outer outline
     ctx.beginPath();
     ctx.arc(0, 0, WHEEL_RADIUS, 0, Math.PI * 2);
     ctx.strokeStyle = bumpFlash > 0 ? "#ff5b6e" : "#38e8f5";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.8;
     ctx.stroke();
 
-    // Center hub
+    // Dark teal central hub
     ctx.beginPath();
-    ctx.arc(0, 0, 4, 0, Math.PI * 2);
-    ctx.fillStyle = "#eaf8ff";
+    ctx.arc(0, 0, 5.8, 0, Math.PI * 2);
+    ctx.fillStyle = "#063b47";
+    ctx.fill();
+    ctx.strokeStyle = bumpFlash > 0 ? "#ff9ba7" : "#38e8f5";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Crisp center pin highlight
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fillStyle = "#d6fbff";
     ctx.fill();
 
     ctx.restore();
