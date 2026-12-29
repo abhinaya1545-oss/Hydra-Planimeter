@@ -504,6 +504,12 @@
     }
     state.levelIndex = safeIdx;
     state.level = targetLevel;
+    // Reset moving obstacles to their starting coordinates
+    for (const obs of state.level.obstacles) {
+      if (typeof obs.baseX === "number") obs.x = obs.baseX;
+      if (typeof obs.baseY === "number") obs.y = obs.baseY;
+    }
+    state.lastFrameTime = performance.now();
     state.wheel = {
       x: state.level.start.x,
       y: state.level.start.y,
