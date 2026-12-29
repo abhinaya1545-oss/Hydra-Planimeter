@@ -628,10 +628,45 @@ body::before {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: var(--bg-card);
+  background: linear-gradient(155deg, rgba(6, 30, 58, 0.84), rgba(2, 18, 41, 0.92));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 14px 18px;
+  padding: 15px 20px;
+  box-shadow: var(--shadow-sm), var(--shadow-inset);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.setting-row:hover {
+  border-color: var(--border-default);
+  background: linear-gradient(155deg, rgba(10, 44, 80, 0.88), rgba(3, 22, 48, 0.94));
+}
+
+.toggle-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.toggle-state {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  min-width: 34px;
+  text-align: center;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  background: rgba(1, 12, 31, 0.65);
+  transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.toggle-state.on {
+  color: var(--success);
+  background: var(--success-bg);
+  border-color: var(--success-border);
 }
 
 .setting-info h3 {

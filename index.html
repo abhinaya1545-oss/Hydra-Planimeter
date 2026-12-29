@@ -17,17 +17,19 @@
         <div class="brand-lockup">
           <div class="brand-emblem" aria-hidden="true">
             <svg viewBox="0 0 64 64" width="52" height="52" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="32" cy="32" r="28" stroke="url(#hydraRing)" stroke-width="2.5" opacity="0.9"/>
-              <circle cx="32" cy="32" r="20" stroke="#38e8f5" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.55"/>
-              <path d="M16 36C22 28 28 42 36 28C40 21 44 25 48 22" stroke="#2ce8a2" stroke-width="2.4" stroke-linecap="round"/>
-              <line x1="32" y1="8" x2="32" y2="56" stroke="#38e8f5" stroke-width="1.2" opacity="0.45"/>
-              <line x1="8" y1="32" x2="56" y2="32" stroke="#38e8f5" stroke-width="1.2" opacity="0.45"/>
-              <circle cx="32" cy="32" r="5" fill="#03142a" stroke="#38e8f5" stroke-width="2.4"/>
+              <circle cx="32" cy="32" r="28" stroke="url(#hydraRing)" stroke-width="2.5" opacity="0.9" />
+              <circle cx="32" cy="32" r="20" stroke="#38e8f5" stroke-width="1.2" stroke-dasharray="4 4"
+                opacity="0.55" />
+              <path d="M16 36C22 28 28 42 36 28C40 21 44 25 48 22" stroke="#2ce8a2" stroke-width="2.4"
+                stroke-linecap="round" />
+              <line x1="32" y1="8" x2="32" y2="56" stroke="#38e8f5" stroke-width="1.2" opacity="0.45" />
+              <line x1="8" y1="32" x2="56" y2="32" stroke="#38e8f5" stroke-width="1.2" opacity="0.45" />
+              <circle cx="32" cy="32" r="5" fill="#03142a" stroke="#38e8f5" stroke-width="2.4" />
               <defs>
                 <linearGradient id="hydraRing" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#38e8f5"/>
-                  <stop offset="0.55" stop-color="#19c3cc"/>
-                  <stop offset="1" stop-color="#2ce8a2"/>
+                  <stop stop-color="#38e8f5" />
+                  <stop offset="0.55" stop-color="#19c3cc" />
+                  <stop offset="1" stop-color="#2ce8a2" />
                 </linearGradient>
               </defs>
             </svg>
@@ -84,7 +86,8 @@
             <span class="card-tag">Movement</span>
             <h3>Steer the Wheel</h3>
             <ul>
-              <li><span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span class="key-badge">D</span> or <span class="key-badge">Arrow Keys</span> to glide smoothly.</li>
+              <li><span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span
+                  class="key-badge">D</span> or <span class="key-badge">Arrow Keys</span> to glide smoothly.</li>
               <li>Avoid aqueduct piers and stone islands; walls softly deflect the wheel.</li>
             </ul>
           </div>
@@ -93,7 +96,8 @@
             <h3>Draw Closed Loops</h3>
             <ul>
               <li><strong>Click &amp; drag</strong> on the canvas or move with the keyboard to leave a cyan trace.</li>
-              <li>Press <span class="key-badge">C</span> or <strong>Clear Trace</strong> to erase only the active unsealed loop.</li>
+              <li>Press <span class="key-badge">C</span> or <strong>Clear Trace</strong> to erase only the active
+                unsealed loop.</li>
             </ul>
           </div>
           <div class="info-card">
@@ -101,7 +105,8 @@
             <h3>Commit the Boundary</h3>
             <ul>
               <li>Trace at least <strong>3 distinct points</strong> with a non-zero enclosed area.</li>
-              <li>Press <span class="key-badge">Enter</span> or click <strong>Seal Boundary</strong> to lock in the polygon.</li>
+              <li>Press <span class="key-badge">Enter</span> or click <strong>Seal Boundary</strong> to lock in the
+                polygon.</li>
             </ul>
           </div>
           <div class="info-card">
@@ -158,10 +163,13 @@
               <h3>Sound Effects</h3>
               <p>Synthesized aquatic audio cues for sealing, movement, and alerts.</p>
             </div>
-            <label class="toggle" aria-label="Toggle sound effects">
-              <input id="setting-sfx" type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
+            <div class="toggle-control">
+              <span id="status-sfx" class="toggle-state on">ON</span>
+              <label class="toggle" aria-label="Toggle sound effects">
+                <input id="setting-sfx" type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
           </div>
 
           <div class="setting-row">
@@ -169,10 +177,13 @@
               <h3>Measurement Grid Assistance</h3>
               <p>Show coordinate grid lines and scale ticks on the aqueduct canvas.</p>
             </div>
-            <label class="toggle" aria-label="Toggle measurement grid">
-              <input id="setting-grid" type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
+            <div class="toggle-control">
+              <span id="status-grid" class="toggle-state on">ON</span>
+              <label class="toggle" aria-label="Toggle measurement grid">
+                <input id="setting-grid" type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
           </div>
 
           <div class="setting-row">
@@ -180,10 +191,13 @@
               <h3>Live Area Preview</h3>
               <p>Display dashed closing vector and real-time shoelace area shading.</p>
             </div>
-            <label class="toggle" aria-label="Toggle live area preview">
-              <input id="setting-preview" type="checkbox" checked />
-              <span class="toggle-slider"></span>
-            </label>
+            <div class="toggle-control">
+              <span id="status-preview" class="toggle-state on">ON</span>
+              <label class="toggle" aria-label="Toggle live area preview">
+                <input id="setting-preview" type="checkbox" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
           </div>
 
           <div class="setting-row">

@@ -260,6 +260,9 @@
     settingSfx: document.getElementById("setting-sfx"),
     settingGrid: document.getElementById("setting-grid"),
     settingPreview: document.getElementById("setting-preview"),
+    statusSfx: document.getElementById("status-sfx"),
+    statusGrid: document.getElementById("status-grid"),
+    statusPreview: document.getElementById("status-preview"),
     settingSpeed: document.getElementById("setting-speed"),
     settingSpeedValue: document.getElementById("setting-speed-value")
   };
@@ -394,10 +397,19 @@
     });
   }
 
+  function updateToggleBadge(el, isOn) {
+    if (!el) return;
+    el.textContent = isOn ? "ON" : "OFF";
+    el.classList.toggle("on", Boolean(isOn));
+  }
+
   function applySettingsToUI() {
     ui.settingSfx.checked = state.settings.sfx;
     ui.settingGrid.checked = state.settings.grid;
     ui.settingPreview.checked = state.settings.preview;
+    updateToggleBadge(ui.statusSfx, state.settings.sfx);
+    updateToggleBadge(ui.statusGrid, state.settings.grid);
+    updateToggleBadge(ui.statusPreview, state.settings.preview);
     ui.settingSpeed.value = String(state.settings.speed);
     ui.settingSpeedValue.textContent = String(state.settings.speed);
     HydraSound.setEnabled(state.settings.sfx);
@@ -1265,17 +1277,20 @@
     });
     ui.settingSfx.addEventListener("change", () => {
       state.settings.sfx = ui.settingSfx.checked;
+      updateToggleBadge(ui.statusSfx, state.settings.sfx);
       HydraSound.setEnabled(state.settings.sfx);
       saveSettings();
       if (state.settings.sfx) HydraSound.playClick();
     });
     ui.settingGrid.addEventListener("change", () => {
       state.settings.grid = ui.settingGrid.checked;
+      updateToggleBadge(ui.statusGrid, state.settings.grid);
       saveSettings();
       HydraSound.playClick();
     });
     ui.settingPreview.addEventListener("change", () => {
       state.settings.preview = ui.settingPreview.checked;
+      updateToggleBadge(ui.statusPreview, state.settings.preview);
       saveSettings();
       HydraSound.playClick();
     });
