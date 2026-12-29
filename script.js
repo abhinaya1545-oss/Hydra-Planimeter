@@ -1076,27 +1076,44 @@
 
   function drawGrid() {
     ctx.save();
-    ctx.strokeStyle = "rgba(56, 232, 245, 0.09)";
+    const minorStep = 30;
+    const majorStep = 90;
+
+    // Minor 30px grid lines
+    ctx.beginPath();
+    ctx.strokeStyle = "rgba(56, 232, 245, 0.065)";
     ctx.lineWidth = 1;
-    const step = 45;
-    for (let x = step; x < CANVAS_WIDTH; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, CANVAS_HEIGHT);
-      ctx.stroke();
+    for (let x = minorStep; x < CANVAS_WIDTH; x += minorStep) {
+      if (x % majorStep === 0) continue;
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, CANVAS_HEIGHT);
     }
-    for (let y = step; y < CANVAS_HEIGHT; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(CANVAS_WIDTH, y);
-      ctx.stroke();
+    for (let y = minorStep; y < CANVAS_HEIGHT; y += minorStep) {
+      if (y % majorStep === 0) continue;
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(CANVAS_WIDTH, y + 0.5);
     }
+    ctx.stroke();
+
+    // Major 90px grid lines
+    ctx.beginPath();
+    ctx.strokeStyle = "rgba(56, 232, 245, 0.16)";
+    ctx.lineWidth = 1;
+    for (let x = majorStep; x < CANVAS_WIDTH; x += majorStep) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, CANVAS_HEIGHT);
+    }
+    for (let y = majorStep; y < CANVAS_HEIGHT; y += majorStep) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(CANVAS_WIDTH, y + 0.5);
+    }
+    ctx.stroke();
 
     // Subtle scale indicator
-    ctx.fillStyle = "rgba(143, 244, 252, 0.35)";
+    ctx.fillStyle = "rgba(150, 245, 253, 0.4)";
     ctx.font = "600 10px Consolas, monospace";
     ctx.textAlign = "left";
-    ctx.fillText("GRID: 45px  |  SCALE: 1000 px² = 1.00 unit", 12, CANVAS_HEIGHT - 10);
+    ctx.fillText("GRID: 30px / 90px major  |  SCALE: 1000 px² = 1.00 unit", 12, CANVAS_HEIGHT - 10);
     ctx.restore();
   }
 
