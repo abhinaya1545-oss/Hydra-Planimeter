@@ -763,22 +763,48 @@
   }
 
   function moveWheelToward(targetX, targetY, startPoint) {
-    const prevX = state.wheel.x;
-    const prevY = state.wheel.y;
-    const pos = { x: targetX, y: targetY };
-    const hit = resolveCollisions(pos);
-    state.wheel.x = pos.x;
-    state.wheel.y = pos.y;
-    const moveDist = Math.hypot(pos.x - prevX, pos.y - prevY);
-    if (moveDist > 0.5) {
-      state.wheel.angle += moveDist * 0.12;
+    const startX = state.wheel.x;
+    const startY = state.wheel.y;
+    const totalDx = targetX - startX;
+    const totalDy = targetY - startY;
+    const totalDist = Math.hypot(totalDx, totalDy);
+
+    const maxStep = 10;
+    const steps = Math.max(1, Math.ceil(totalDist / maxStep));
+    let anyHit = false;
+    let moved = 0;
+
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const prevX = state.wheel.x;
+      const prevY = state.wheel.y;
+      const pos = {
+        x: clamp(startX + totalDx * t, 0, CANVAS_WIDTH),
+        y: clamp(startY + totalDy * t, 0, CANVAS_HEIGHT)
+      };
+      const hit = resolveCollisions(pos);
+      if (hit) anyHit = true;
+
+      const stepDist = Math.hypot(pos.x - prevX, pos.y - prevY);
+      state.wheel.x = pos.x;
+      state.wheel.y = pos.y;
+      moved += stepDist;
+
+      if (stepDist > 0.5) {
+        state.wheel.angle += stepDist * 0.14;
+        appendTracePoint(state.wheel.x, state.wheel.y);
+      }
+      if (hit && stepDist < 0.5) break;
     }
-    if (hit) {
+
+    if (anyHit) {
       state.wheel.bumpFlash = 0.28;
       HydraSound.playBump();
     }
-    if (startPoint || moveDist > 1.5) {
+    if (startPoint) {
       appendTracePoint(state.wheel.x, state.wheel.y);
+    }
+    if (startPoint || moved > 0.5) {
       updateHUD();
     }
   }
