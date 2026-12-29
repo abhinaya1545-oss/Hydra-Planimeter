@@ -67,8 +67,8 @@
       obstacles: [
         { type: "rect", x: 425, y: 20, w: 50, h: 175 },
         { type: "rect", x: 425, y: 345, w: 50, h: 175 },
-        { type: "circle", x: 230, y: 165, r: 30 },
-        { type: "circle", x: 670, y: 375, r: 30 },
+        { type: "circle", x: 230, y: 165, r: 30, baseX: 230, baseY: 165, axis: "y", range: 55, speed: 0.9, phase: 0 },
+        { type: "circle", x: 670, y: 375, r: 30, baseX: 670, baseY: 375, axis: "y", range: 55, speed: 0.9, phase: Math.PI },
         { type: "rect", x: 650, y: 110, w: 92, h: 36 }
       ],
       channels: [
@@ -86,11 +86,11 @@
       description: "Complex braided aqueduct with piers and islands. Trace efficiently!",
       start: { x: 96, y: 270 },
       obstacles: [
-        { type: "circle", x: 240, y: 150, r: 34 },
-        { type: "circle", x: 240, y: 390, r: 34 },
+        { type: "circle", x: 240, y: 150, r: 34, baseX: 240, baseY: 150, axis: "y", range: 60, speed: 1.15, phase: 0 },
+        { type: "circle", x: 240, y: 390, r: 34, baseX: 240, baseY: 390, axis: "y", range: 60, speed: 1.15, phase: Math.PI },
         { type: "rect", x: 370, y: 225, w: 120, h: 90 },
-        { type: "circle", x: 620, y: 130, r: 32 },
-        { type: "circle", x: 620, y: 410, r: 32 },
+        { type: "circle", x: 620, y: 130, r: 32, baseX: 620, baseY: 130, axis: "x", range: 65, speed: 1.25, phase: 0.5 },
+        { type: "circle", x: 620, y: 410, r: 32, baseX: 620, baseY: 410, axis: "x", range: 65, speed: 1.25, phase: 3.64 },
         { type: "rect", x: 750, y: 210, w: 42, h: 120 }
       ],
       channels: [
@@ -108,15 +108,15 @@
       description: "Final gauntlet of narrow sluice gates and staggered concrete piers. Plan every loop carefully!",
       start: { x: 76, y: 270 },
       obstacles: [
-        { type: "circle", x: 190, y: 120, r: 30 },
-        { type: "circle", x: 190, y: 420, r: 30 },
+        { type: "circle", x: 190, y: 120, r: 30, baseX: 190, baseY: 120, axis: "y", range: 52, speed: 1.35, phase: 0 },
+        { type: "circle", x: 190, y: 420, r: 30, baseX: 190, baseY: 420, axis: "y", range: 52, speed: 1.35, phase: Math.PI },
         { type: "rect", x: 265, y: 205, w: 46, h: 130 },
         { type: "rect", x: 420, y: 40, w: 48, h: 145 },
         { type: "rect", x: 420, y: 355, w: 48, h: 145 },
-        { type: "circle", x: 444, y: 270, r: 26 },
+        { type: "circle", x: 444, y: 270, r: 26, baseX: 444, baseY: 270, axis: "x", range: 70, speed: 1.5, phase: 0 },
         { type: "rect", x: 585, y: 195, w: 46, h: 150 },
-        { type: "circle", x: 720, y: 115, r: 34 },
-        { type: "circle", x: 720, y: 425, r: 34 },
+        { type: "circle", x: 720, y: 115, r: 34, baseX: 720, baseY: 115, axis: "y", range: 48, speed: 1.45, phase: 1.2 },
+        { type: "circle", x: 720, y: 425, r: 34, baseX: 720, baseY: 425, axis: "y", range: 48, speed: 1.45, phase: 4.34 },
         { type: "rect", x: 790, y: 230, w: 42, h: 80 }
       ],
       channels: [
@@ -989,12 +989,36 @@
   /* ------------------------------------------------------------------
    * Update Loop
    * ------------------------------------------------------------------ */
+  function updateMovingObstacles() {
+    const t = state.waterTime;
+    for (const obs of state.level.obstacles) {
+      if (!obs.range || !obs.speed) continue;
+      const offset = Math.sin(t * obs.speed + (obs.phase || 0)) * obs.range;
+      if (obs.axis === "x") {
+        obs.x = clamp(obs.baseX + offset, obs.baseX - obs.range, obs.baseX + obs.range);
+      } else if (obs.axis === "y") {
+        obs.y = clamp(obs.baseY + offset, obs.baseY - obs.range, obs.baseY + obs.range);
+      }
+    }
+  }
+
   function update(dt) {
     state.waterTime += dt;
 
     if (state.mode !== "playing") {
       updateEffects(dt);
       return;
+    }
+
+    updateMovingObstacles();
+
+    // Ensure wheel never stays overlapped if a moving obstacle slides into it
+    const wheelCheck = { x: state.wheel.x, y: state.wheel.y };
+    if (resolveCollisions(wheelCheck)) {
+      state.wheel.x = wheelCheck.x;
+      state.wheel.y = wheelCheck.y;
+      state.wheel.bumpFlash = 0.2;
+      HydraSound.playBump();
     }
 
     // Timer countdown
