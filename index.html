@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1087 Hydra Planimeter</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <!-- HOME SCREEN -->
+    <section id="screen-home" class="screen active" aria-label="Home Screen">
+      <div class="panel home-panel">
+        <span class="eyebrow"><span class="dot"></span>G1087 Aquatic Hydrography Unit</span>
+        <h1 class="hero-title">Hydra Planimeter</h1>
+        <p class="hero-subtitle">
+          Navigate the braided delta aqueduct with a glowing planimeter wheel. Trace closed
+          boundaries, compute exact enclosed area via the shoelace formula, and survey each
+          target basin before time expires.
+        </p>
+
+        <div class="home-actions">
+          <button id="btn-home-play" class="btn btn-primary btn-lg" type="button">Play Now</button>
+          <button id="btn-home-levels" class="btn btn-teal btn-lg" type="button">Level Selection</button>
+          <button id="btn-home-instructions" class="btn btn-secondary btn-lg" type="button">Instructions</button>
+          <button id="btn-home-settings" class="btn btn-secondary btn-lg" type="button">Settings</button>
+        </div>
+
+        <div class="home-stats-strip">
+          <div class="stat-chip">
+            <span class="stat-chip-label">Levels Unlocked</span>
+            <span id="home-unlocked-count" class="stat-chip-value">1 / 4</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-chip-label">Completed</span>
+            <span id="home-completed-count" class="stat-chip-value">0 / 4</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-chip-label">Area Scale</span>
+            <span class="stat-chip-value">1 : 1000</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTRUCTIONS SCREEN -->
+    <section id="screen-instructions" class="screen" aria-label="Instructions Screen">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Surveyor Instructions</h2>
+            <p class="section-subtitle">Master the planimeter wheel to measure delta basins accurately.</p>
+          </div>
+          <button id="btn-instructions-back" class="btn btn-secondary" type="button">Back to Home</button>
+        </div>
+
+        <div class="instructions-grid">
+          <div class="info-card">
+            <h3>1. Move &amp; Trace</h3>
+            <p>
+              Use <span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span class="key-badge">D</span>
+              or <span class="key-badge">Arrow Keys</span> to steer the wheel, or simply
+              <strong>click &amp; drag</strong> directly on the canvas.
+            </p>
+          </div>
+          <div class="info-card">
+            <h3>2. Seal Boundary</h3>
+            <p>
+              Press <span class="key-badge">Enter</span> or click <strong>Seal Boundary</strong>
+              when you have at least 3 distinct points. The active loop closes, commits its area,
+              and resets for your next trace.
+            </p>
+          </div>
+          <div class="info-card">
+            <h3>3. Clear Trace</h3>
+            <p>
+              Click <strong>Clear Trace</strong> or press <span class="key-badge">C</span> to
+              remove <em>only</em> the active unsealed trace. Your committed area stays safe.
+            </p>
+          </div>
+          <div class="info-card">
+            <h3>4. Avoid Obstacles</h3>
+            <p>
+              Concrete aqueduct piers and rocky islands block the wheel. Navigate around them to
+              reach each basin's target area before the timer runs out.
+            </p>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          Shoelace Formula: A = 0.5 × Σ (x<sub>i</sub>·y<sub>i+1</sub> − x<sub>i+1</sub>·y<sub>i</sub>) &nbsp;|&nbsp;
+          Units = |A| / 1000 &nbsp;(CW &amp; CCW signed area tracked)
+        </div>
+
+        <div class="overlay-actions">
+          <button id="btn-instructions-play" class="btn btn-primary" type="button">Start Surveying</button>
+          <button id="btn-instructions-levels" class="btn btn-teal" type="button">Choose Level</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECTION SCREEN -->
+    <section id="screen-levels" class="screen" aria-label="Level Selection Screen">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Aqueduct Sectors</h2>
+            <p class="section-subtitle">Complete each sector to unlock the next. Progress saves automatically.</p>
+          </div>
+          <button id="btn-levels-back" class="btn btn-secondary" type="button">Back to Home</button>
+        </div>
+
+        <div id="level-grid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen" aria-label="Settings Screen">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Instrument Settings</h2>
+            <p class="section-subtitle">Customize audio, grid assistance, and wheel responsiveness.</p>
+          </div>
+          <button id="btn-settings-back" class="btn btn-secondary" type="button">Back to Home</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Sound Effects</h3>
+              <p>Synthesized aquatic audio cues for sealing, movement, and alerts.</p>
+            </div>
+            <label class="toggle" aria-label="Toggle sound effects">
+              <input id="setting-sfx" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Measurement Grid Assistance</h3>
+              <p>Show coordinate grid lines and scale ticks on the aqueduct canvas.</p>
+            </div>
+            <label class="toggle" aria-label="Toggle measurement grid">
+              <input id="setting-grid" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Live Area Preview</h3>
+              <p>Display dashed closing vector and real-time shoelace area shading.</p>
+            </div>
+            <label class="toggle" aria-label="Toggle live area preview">
+              <input id="setting-preview" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Wheel Speed</h3>
+              <p>Adjust keyboard movement speed for the planimeter wheel.</p>
+            </div>
+            <div class="range-control">
+              <input id="setting-speed" type="range" min="180" max="420" step="20" value="280" />
+              <span id="setting-speed-value" class="range-value">280</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <h3>Reset Saved Progress</h3>
+              <p>Lock levels back to Training Basin and clear best records.</p>
+            </div>
+            <button id="btn-reset-progress" class="btn btn-danger btn-sm" type="button">Reset Progress</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="screen-game" class="screen" aria-label="Gameplay Screen">
+      <div class="game-wrapper">
+        <!-- HUD -->
+        <header class="hud-bar">
+          <div class="hud-item">
+            <span class="hud-label">Sector</span>
+            <span id="hud-level" class="hud-level-name">1. Training Basin</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Timer</span>
+            <span id="hud-timer" class="hud-value cyan">180s</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Moves</span>
+            <span id="hud-moves" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Committed / Target</span>
+            <span id="hud-area" class="hud-value success">0.00 / 10</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Live Trace</span>
+            <span id="hud-live-area" class="hud-value cyan">0.00</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Orientation</span>
+            <span id="hud-orientation" class="hud-value">--</span>
+          </div>
+        </header>
+
+        <div class="area-progress-wrap" aria-label="Target Area Progress">
+          <div id="area-progress-fill" class="area-progress-fill"></div>
+        </div>
+
+        <!-- 900x540 Canvas Stage -->
+        <div class="canvas-stage">
+          <canvas id="gameCanvas" width="900" height="540"></canvas>
+
+          <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+          <!-- Pause Overlay -->
+          <div id="overlay-pause" class="overlay" aria-label="Pause Menu">
+            <div class="overlay-card">
+              <h2 class="overlay-title">Survey Paused</h2>
+              <p class="overlay-subtitle">Your active trace and remaining time are preserved.</p>
+              <div class="overlay-actions">
+                <button id="btn-pause-resume" class="btn btn-primary" type="button">Resume</button>
+                <button id="btn-pause-restart" class="btn btn-teal" type="button">Restart</button>
+                <button id="btn-pause-levels" class="btn btn-secondary" type="button">Level Select</button>
+                <button id="btn-pause-home" class="btn btn-secondary" type="button">Home</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Victory Overlay -->
+          <div id="overlay-victory" class="overlay" aria-label="Victory Overlay">
+            <div class="overlay-card">
+              <h2 class="overlay-title victory">Sector Surveyed!</h2>
+              <p id="victory-subtitle" class="overlay-subtitle">Target area achieved within time limit.</p>
+              <div class="overlay-stats">
+                <div class="overlay-stat">
+                  <span>Final Area</span>
+                  <strong id="victory-area">0.00</strong>
+                </div>
+                <div class="overlay-stat">
+                  <span>Time Left</span>
+                  <strong id="victory-time">0s</strong>
+                </div>
+                <div class="overlay-stat">
+                  <span>Moves</span>
+                  <strong id="victory-moves">0</strong>
+                </div>
+              </div>
+              <div class="overlay-actions">
+                <button id="btn-victory-next" class="btn btn-primary" type="button">Next Level</button>
+                <button id="btn-victory-replay" class="btn btn-teal" type="button">Replay</button>
+                <button id="btn-victory-levels" class="btn btn-secondary" type="button">Levels</button>
+                <button id="btn-victory-home" class="btn btn-secondary" type="button">Home</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Failure Overlay -->
+          <div id="overlay-failure" class="overlay" aria-label="Failure Overlay">
+            <div class="overlay-card">
+              <h2 class="overlay-title failure">Time Expired</h2>
+              <p id="failure-subtitle" class="overlay-subtitle">Survey ended before reaching the target area.</p>
+              <div class="overlay-stats">
+                <div class="overlay-stat">
+                  <span>Surveyed</span>
+                  <strong id="failure-area">0.00</strong>
+                </div>
+                <div class="overlay-stat">
+                  <span>Target</span>
+                  <strong id="failure-target">10</strong>
+                </div>
+                <div class="overlay-stat">
+                  <span>Moves</span>
+                  <strong id="failure-moves">0</strong>
+                </div>
+              </div>
+              <div class="overlay-actions">
+                <button id="btn-failure-replay" class="btn btn-primary" type="button">Retry Level</button>
+                <button id="btn-failure-levels" class="btn btn-secondary" type="button">Levels</button>
+                <button id="btn-failure-home" class="btn btn-secondary" type="button">Home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gameplay Controls Bar -->
+        <footer class="controls-bar">
+          <div class="controls-group">
+            <button id="btn-seal" class="btn btn-primary btn-sm" type="button">Seal Boundary (Enter)</button>
+            <button id="btn-clear-trace" class="btn btn-teal btn-sm" type="button">Clear Trace (C)</button>
+          </div>
+          <span class="controls-hint">WASD / Arrows / Drag to trace • Enter to seal • P to pause</span>
+          <div class="controls-group">
+            <button id="btn-pause" class="btn btn-secondary btn-sm" type="button">Pause</button>
+            <button id="btn-restart" class="btn btn-secondary btn-sm" type="button">Restart</button>
+            <button id="btn-game-levels" class="btn btn-secondary btn-sm" type="button">Levels</button>
+            <button id="btn-game-home" class="btn btn-secondary btn-sm" type="button">Home</button>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script src="sound.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

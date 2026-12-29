@@ -1,0 +1,84 @@
+/* G1087 Hydra Planimeter - Deep-Navy, Ocean Blue, Teal & Cyan Aquatic Researcher Theme */
+
+:root {
+  /* Core Palette */
+  --bg-deepest: #020b16;
+  --bg-navy: #041526;
+  --bg-ocean: #07223a;
+  --bg-panel: rgba(6, 28, 49, 0.86);
+  --bg-panel-solid: #061c31;
+  --bg-card: rgba(9, 40, 68, 0.72);
+  --bg-card-hover: rgba(14, 58, 94, 0.88);
+
+  /* Aquatic Accents */
+  --teal-deep: #0b5d69;
+  --teal: #0e8b95;
+  --teal-bright: #18b8c0;
+  --cyan: #38e8f5;
+  --cyan-soft: #8ff4fc;
+  --cyan-glow: rgba(56, 232, 245, 0.45);
+  --ocean-blue: #1e73be;
+  --ocean-bright: #3ea6ff;
+
+  /* Semantic Status Colors */
+  --success: #2ce8a2;
+  --success-bg: rgba(44, 232, 162, 0.14);
+  --warning: #ffbe3b;
+  --warning-bg: rgba(255, 190, 59, 0.14);
+  --danger: #ff5b6e;
+  --danger-bg: rgba(255, 91, 110, 0.15);
+
+  /* Typography Colors */
+  --text-primary: #eaf8ff;
+  --text-secondary: #98c7dc;
+  --text-muted: #5f8fa8;
+  --text-dark: #021220;
+
+  /* Borders & Shadows */
+  --border-subtle: rgba(56, 232, 245, 0.18);
+  --border-strong: rgba(56, 232, 245, 0.48);
+  --shadow-panel: 0 18px 48px rgba(0, 6, 16, 0.65);
+  --shadow-glow: 0 0 22px rgba(56, 232, 245, 0.28);
+  --shadow-glow-strong: 0 0 32px rgba(56, 232, 245, 0.5);
+
+  /* Radii & Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: "Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, monospace;
+
+  /* Transitions */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms var(--ease-smooth);
+  --transition-normal: 260ms var(--ease-smooth);
+}
+
+/* Custom Aquatic Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-navy);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--teal-deep);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--teal-bright);
+}
+
+/* Selection */
+::selection {
+  background: rgba(56, 232, 245, 0.3);
+  color: var(--text-primary);
+}

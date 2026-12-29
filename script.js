@@ -1,0 +1,1365 @@
+/**
+ * G1087 Hydra Planimeter
+ * Planimeter-wheel physics puzzle set in a braided delta aqueduct.
+ * Uses the Shoelace Formula with conversion scale = 1000 (1000 px^2 = 1.00 unit).
+ */
+(function () {
+  "use strict";
+
+  const CANVAS_WIDTH = 900;
+  const CANVAS_HEIGHT = 540;
+  const AREA_SCALE = 1000;
+  const MIN_SEAL_POINTS = 3;
+  const MIN_SEAL_AREA = 0.25;
+  const MIN_POINT_DIST = 6;
+  const WHEEL_RADIUS = 13;
+  const STORAGE_PROGRESS_KEY = "hydra_planimeter_progress_v1";
+  const STORAGE_SETTINGS_KEY = "hydra_planimeter_settings_v1";
+
+  /* ------------------------------------------------------------------
+   * Level Definitions (4 sequential sectors)
+   * ------------------------------------------------------------------ */
+  const LEVELS = [
+    {
+      id: 1,
+      name: "Training Basin",
+      difficulty: "Easy",
+      targetArea: 10,
+      timeLimit: 180,
+      description: "Wide calm aqueduct basin ideal for mastering shoelace tracing.",
+      start: { x: 180, y: 270 },
+      obstacles: [
+        { type: "circle", x: 450, y: 270, r: 34, label: "Pier" },
+        { type: "rect", x: 64, y: 64, w: 68, h: 48 },
+        { type: "rect", x: 768, y: 428, w: 68, h: 48 }
+      ],
+      channels: [
+        { points: [[0, 140], [260, 120], [620, 130], [900, 150]], width: 92 },
+        { points: [[0, 400], [320, 420], [680, 400], [900, 390]], width: 88 }
+      ]
+    },
+    {
+      id: 2,
+      name: "Curved Canal",
+      difficulty: "Easy",
+      targetArea: 15,
+      timeLimit: 210,
+      description: "Sweep around sweeping stone baffles inside the curved canal.",
+      start: { x: 120, y: 270 },
+      obstacles: [
+        { type: "rect", x: 250, y: 120, w: 46, h: 190 },
+        { type: "rect", x: 520, y: 230, w: 46, h: 200 },
+        { type: "circle", x: 730, y: 150, r: 38 }
+      ],
+      channels: [
+        { points: [[0, 100], [220, 90], [450, 260], [680, 420], [900, 400]], width: 96 },
+        { points: [[0, 420], [260, 410], [470, 240], [720, 100], [900, 120]], width: 84 }
+      ]
+    },
+    {
+      id: 3,
+      name: "Twin Reservoir",
+      difficulty: "Medium",
+      targetArea: 20,
+      timeLimit: 240,
+      description: "Two interconnected basins split by a central sluice embankment.",
+      start: { x: 160, y: 270 },
+      obstacles: [
+        { type: "rect", x: 425, y: 20, w: 50, h: 175 },
+        { type: "rect", x: 425, y: 345, w: 50, h: 175 },
+        { type: "circle", x: 230, y: 165, r: 30 },
+        { type: "circle", x: 670, y: 375, r: 30 },
+        { type: "rect", x: 650, y: 110, w: 92, h: 36 }
+      ],
+      channels: [
+        { points: [[0, 270], [450, 270], [900, 270]], width: 130 },
+        { points: [[220, 0], [220, 540]], width: 80 },
+        { points: [[680, 0], [680, 540]], width: 80 }
+      ]
+    },
+    {
+      id: 4,
+      name: "Braided Delta",
+      difficulty: "Hard",
+      targetArea: 30,
+      timeLimit: 300,
+      description: "Complex braided aqueduct with piers and islands. Trace efficiently!",
+      start: { x: 96, y: 270 },
+      obstacles: [
+        { type: "circle", x: 240, y: 150, r: 34 },
+        { type: "circle", x: 240, y: 390, r: 34 },
+        { type: "rect", x: 370, y: 225, w: 120, h: 90 },
+        { type: "circle", x: 620, y: 130, r: 32 },
+        { type: "circle", x: 620, y: 410, r: 32 },
+        { type: "rect", x: 750, y: 210, w: 42, h: 120 }
+      ],
+      channels: [
+        { points: [[0, 120], [320, 95], [580, 180], [900, 100]], width: 86 },
+        { points: [[0, 270], [280, 270], [600, 270], [900, 270]], width: 100 },
+        { points: [[0, 420], [320, 445], [580, 360], [900, 440]], width: 86 }
+      ]
+    }
+  ];
+
+  /* ------------------------------------------------------------------
+   * Shoelace Formula Math Utilities
+   * ------------------------------------------------------------------ */
+  function computeSignedAreaPx(points) {
+    if (!Array.isArray(points) || points.length < 3) return 0;
+    let sum = 0;
+    for (let i = 0; i < points.length; i++) {
+      const p1 = points[i];
+      const p2 = points[(i + 1) % points.length];
+      sum += p1.x * p2.y - p2.x * p1.y;
+    }
+    return sum * 0.5;
+  }
+
+  function computeAreaMetrics(points) {
+    const signedPx = computeSignedAreaPx(points);
+    const absPx = Math.abs(signedPx);
+    const units = absPx / AREA_SCALE;
+    const signedUnits = signedPx / AREA_SCALE;
+    let orientation = "--";
+    if (absPx > 25) {
+      // In Canvas 2D (+Y down): positive shoelace sum corresponds to clockwise (CW)
+      orientation = signedPx > 0 ? "CW (+)" : "CCW (-)";
+    }
+    return { signedPx, absPx, units, signedUnits, orientation };
+  }
+
+  function polygonCentroid(points) {
+    if (!points.length) return { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 };
+    let sx = 0;
+    let sy = 0;
+    for (let i = 0; i < points.length; i++) {
+      sx += points[i].x;
+      sy += points[i].y;
+    }
+    return { x: sx / points.length, y: sy / points.length };
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function dist(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  /* ------------------------------------------------------------------
+   * Persistent Storage (Progress & Settings)
+   * ------------------------------------------------------------------ */
+  function defaultProgress() {
+    return {
+      unlockedLevel: 1,
+      completed: {},
+      bestTimes: {},
+      bestMoves: {}
+    };
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_PROGRESS_KEY);
+      if (!raw) return defaultProgress();
+      const parsed = JSON.parse(raw);
+      return {
+        unlockedLevel: clamp(Number(parsed.unlockedLevel) || 1, 1, LEVELS.length),
+        completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
+        bestTimes: parsed.bestTimes && typeof parsed.bestTimes === "object" ? parsed.bestTimes : {},
+        bestMoves: parsed.bestMoves && typeof parsed.bestMoves === "object" ? parsed.bestMoves : {}
+      };
+    } catch {
+      return defaultProgress();
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(state.progress));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function defaultSettings() {
+    return {
+      sfx: true,
+      grid: true,
+      preview: true,
+      speed: 280
+    };
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+      if (!raw) return defaultSettings();
+      const parsed = JSON.parse(raw);
+      return {
+        sfx: parsed.sfx !== false,
+        grid: parsed.grid !== false,
+        preview: parsed.preview !== false,
+        speed: clamp(Number(parsed.speed) || 280, 180, 420)
+      };
+    } catch {
+      return defaultSettings();
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * DOM References
+   * ------------------------------------------------------------------ */
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const screens = {
+    home: document.getElementById("screen-home"),
+    instructions: document.getElementById("screen-instructions"),
+    levels: document.getElementById("screen-levels"),
+    settings: document.getElementById("screen-settings"),
+    game: document.getElementById("screen-game")
+  };
+
+  const overlays = {
+    pause: document.getElementById("overlay-pause"),
+    victory: document.getElementById("overlay-victory"),
+    failure: document.getElementById("overlay-failure")
+  };
+
+  const ui = {
+    homeUnlocked: document.getElementById("home-unlocked-count"),
+    homeCompleted: document.getElementById("home-completed-count"),
+    levelGrid: document.getElementById("level-grid"),
+    hudLevel: document.getElementById("hud-level"),
+    hudTimer: document.getElementById("hud-timer"),
+    hudMoves: document.getElementById("hud-moves"),
+    hudArea: document.getElementById("hud-area"),
+    hudLiveArea: document.getElementById("hud-live-area"),
+    hudOrientation: document.getElementById("hud-orientation"),
+    progressFill: document.getElementById("area-progress-fill"),
+    toast: document.getElementById("toast"),
+    victorySubtitle: document.getElementById("victory-subtitle"),
+    victoryArea: document.getElementById("victory-area"),
+    victoryTime: document.getElementById("victory-time"),
+    victoryMoves: document.getElementById("victory-moves"),
+    victoryNextBtn: document.getElementById("btn-victory-next"),
+    failureSubtitle: document.getElementById("failure-subtitle"),
+    failureArea: document.getElementById("failure-area"),
+    failureTarget: document.getElementById("failure-target"),
+    failureMoves: document.getElementById("failure-moves"),
+    settingSfx: document.getElementById("setting-sfx"),
+    settingGrid: document.getElementById("setting-grid"),
+    settingPreview: document.getElementById("setting-preview"),
+    settingSpeed: document.getElementById("setting-speed"),
+    settingSpeedValue: document.getElementById("setting-speed-value")
+  };
+
+  /* ------------------------------------------------------------------
+   * Game State
+   * ------------------------------------------------------------------ */
+  const state = {
+    screen: "home",
+    mode: "idle", // idle | playing | paused | victory | failure
+    levelIndex: 0,
+    level: LEVELS[0],
+    progress: loadProgress(),
+    settings: loadSettings(),
+    wheel: { x: 180, y: 270, vx: 0, vy: 0, angle: 0, bumpFlash: 0 },
+    activeTrace: [],
+    committedPolygons: [],
+    committedArea: 0,
+    moves: 0,
+    timeLeft: 180,
+    lastWarnSecond: -1,
+    keys: new Set(),
+    isDragging: false,
+    particles: [],
+    ripples: [],
+    floatingTexts: [],
+    waterTime: 0,
+    lastFrameTime: 0,
+    rafId: null,
+    toastTimer: null
+  };
+
+  /* ------------------------------------------------------------------
+   * UI Helpers
+   * ------------------------------------------------------------------ */
+  function showToast(message, type = "info") {
+    ui.toast.textContent = message;
+    ui.toast.className = "toast show" + (type === "error" ? " error" : type === "success" ? " success" : "");
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      ui.toast.classList.remove("show");
+    }, 1800);
+  }
+
+  function showOverlay(name) {
+    Object.entries(overlays).forEach(([key, el]) => {
+      el.classList.toggle("active", key === name);
+    });
+  }
+
+  function showScreen(name) {
+    state.screen = name;
+    Object.entries(screens).forEach(([key, el]) => {
+      el.classList.toggle("active", key === name);
+    });
+    if (name !== "game") {
+      state.mode = "idle";
+      state.keys.clear();
+      state.isDragging = false;
+      showOverlay(null);
+    }
+    if (name === "home") updateHomeStats();
+    if (name === "levels") renderLevelSelection();
+  }
+
+  function updateHomeStats() {
+    const completedCount = Object.keys(state.progress.completed).filter((k) => state.progress.completed[k]).length;
+    ui.homeUnlocked.textContent = `${state.progress.unlockedLevel} / ${LEVELS.length}`;
+    ui.homeCompleted.textContent = `${completedCount} / ${LEVELS.length}`;
+  }
+
+  function renderLevelSelection() {
+    ui.levelGrid.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const unlocked = lvl.id <= state.progress.unlockedLevel;
+      const done = Boolean(state.progress.completed[lvl.id]);
+      const card = document.createElement("article");
+      card.className = `level-card ${unlocked ? "unlocked" : "locked"}`;
+
+      const diffClass =
+        lvl.difficulty === "Easy"
+          ? "badge-easy"
+          : lvl.difficulty === "Medium"
+          ? "badge-medium"
+          : "badge-hard";
+
+      const bestText = done
+        ? `Best: ${state.progress.bestTimes[lvl.id] || 0}s left • ${state.progress.bestMoves[lvl.id] || 0} moves`
+        : unlocked
+        ? "Ready to survey"
+        : "Locked";
+
+      card.innerHTML = `
+        <div class="level-card-top">
+          <div>
+            <span class="level-num">Sector 0${lvl.id}</span>
+            <h3 class="level-name">${lvl.name}</h3>
+          </div>
+          <span class="badge ${diffClass}">${lvl.difficulty}</span>
+        </div>
+        <p class="level-desc">${lvl.description}</p>
+        <div class="level-meta">
+          <span>Target: <strong>${lvl.targetArea}</strong></span>
+          <span>Time: <strong>${lvl.timeLimit}s</strong></span>
+        </div>
+        <div class="level-card-footer">
+          <span class="level-best">${bestText}</span>
+          <button class="btn ${unlocked ? "btn-primary" : "btn-secondary"} btn-sm" type="button" ${
+        unlocked ? "" : "disabled"
+      } data-level-idx="${idx}">${unlocked ? (done ? "Replay" : "Start") : "Locked"}</button>
+        </div>
+      `;
+
+      const btn = card.querySelector("button[data-level-idx]");
+      if (btn && unlocked) {
+        btn.addEventListener("click", () => {
+          HydraSound.unlock();
+          HydraSound.playClick();
+          startLevel(idx);
+        });
+      }
+
+      ui.levelGrid.appendChild(card);
+    });
+  }
+
+  function applySettingsToUI() {
+    ui.settingSfx.checked = state.settings.sfx;
+    ui.settingGrid.checked = state.settings.grid;
+    ui.settingPreview.checked = state.settings.preview;
+    ui.settingSpeed.value = String(state.settings.speed);
+    ui.settingSpeedValue.textContent = String(state.settings.speed);
+    HydraSound.setEnabled(state.settings.sfx);
+  }
+
+  function updateHUD() {
+    const liveMetrics = computeAreaMetrics(state.activeTrace);
+    const totalUnits = state.committedArea;
+    const target = state.level.targetArea;
+    const pct = clamp((totalUnits / target) * 100, 0, 100);
+
+    ui.hudLevel.textContent = `${state.level.id}. ${state.level.name}`;
+    ui.hudTimer.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
+    ui.hudTimer.className = "hud-value " + (state.timeLeft <= 20 ? "danger" : state.timeLeft <= 45 ? "warning" : "cyan");
+    ui.hudMoves.textContent = String(state.moves);
+    ui.hudArea.textContent = `${totalUnits.toFixed(2)} / ${target}`;
+    ui.hudArea.className = "hud-value " + (totalUnits >= target ? "success" : "cyan");
+    ui.hudLiveArea.textContent = liveMetrics.units.toFixed(2);
+    ui.hudOrientation.textContent = liveMetrics.orientation;
+    ui.progressFill.style.width = `${pct}%`;
+  }
+
+  /* ------------------------------------------------------------------
+   * Level Lifecycle
+   * ------------------------------------------------------------------ */
+  function startLevel(index) {
+    state.levelIndex = clamp(index, 0, LEVELS.length - 1);
+    state.level = LEVELS[state.levelIndex];
+    state.wheel = {
+      x: state.level.start.x,
+      y: state.level.start.y,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      bumpFlash: 0
+    };
+    state.activeTrace = [];
+    state.committedPolygons = [];
+    state.committedArea = 0;
+    state.moves = 0;
+    state.timeLeft = state.level.timeLimit;
+    state.lastWarnSecond = -1;
+    state.keys.clear();
+    state.isDragging = false;
+    state.particles = [];
+    state.ripples = [];
+    state.floatingTexts = [];
+    state.mode = "playing";
+
+    showScreen("game");
+    showOverlay(null);
+    updateHUD();
+    showToast(`Sector ${state.level.id}: ${state.level.name} — Target ${state.level.targetArea}`, "info");
+  }
+
+  function pauseGame() {
+    if (state.mode !== "playing") return;
+    state.mode = "paused";
+    state.keys.clear();
+    state.isDragging = false;
+    showOverlay("pause");
+    HydraSound.playClick();
+  }
+
+  function resumeGame() {
+    if (state.mode !== "paused") return;
+    state.mode = "playing";
+    state.lastFrameTime = performance.now();
+    showOverlay(null);
+    HydraSound.playClick();
+  }
+
+  function togglePause() {
+    if (state.mode === "playing") pauseGame();
+    else if (state.mode === "paused") resumeGame();
+  }
+
+  function triggerVictory() {
+    state.mode = "victory";
+    state.keys.clear();
+    state.isDragging = false;
+    HydraSound.playVictory();
+
+    const lvlId = state.level.id;
+    const timeLeftInt = Math.max(0, Math.ceil(state.timeLeft));
+    state.progress.completed[lvlId] = true;
+    if (lvlId < LEVELS.length && state.progress.unlockedLevel <= lvlId) {
+      state.progress.unlockedLevel = lvlId + 1;
+    }
+    if (!state.progress.bestTimes[lvlId] || timeLeftInt > state.progress.bestTimes[lvlId]) {
+      state.progress.bestTimes[lvlId] = timeLeftInt;
+    }
+    if (!state.progress.bestMoves[lvlId] || state.moves < state.progress.bestMoves[lvlId]) {
+      state.progress.bestMoves[lvlId] = state.moves;
+    }
+    saveProgress();
+
+    ui.victoryArea.textContent = `${state.committedArea.toFixed(2)} / ${state.level.targetArea}`;
+    ui.victoryTime.textContent = `${timeLeftInt}s`;
+    ui.victoryMoves.textContent = String(state.moves);
+
+    const hasNext = state.levelIndex < LEVELS.length - 1;
+    ui.victoryNextBtn.style.display = hasNext ? "inline-flex" : "none";
+    ui.victorySubtitle.textContent = hasNext
+      ? `Sector ${lvlId + 1} (${LEVELS[state.levelIndex + 1].name}) unlocked!`
+      : "All braided delta sectors surveyed! Outstanding work.";
+
+    showOverlay("victory");
+  }
+
+  function triggerFailure() {
+    state.mode = "failure";
+    state.keys.clear();
+    state.isDragging = false;
+    HydraSound.playFailure();
+
+    ui.failureArea.textContent = state.committedArea.toFixed(2);
+    ui.failureTarget.textContent = String(state.level.targetArea);
+    ui.failureMoves.textContent = String(state.moves);
+    ui.failureSubtitle.textContent = "Time expired before reaching the target enclosed area.";
+    showOverlay("failure");
+  }
+
+  /* ------------------------------------------------------------------
+   * Tracing, Sealing & Clear Effects
+   * ------------------------------------------------------------------ */
+  function appendTracePoint(x, y) {
+    const pt = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    const len = state.activeTrace.length;
+    if (len === 0) {
+      state.activeTrace.push(pt);
+      HydraSound.playPoint();
+      return true;
+    }
+    const last = state.activeTrace[len - 1];
+    if (dist(last, pt) >= MIN_POINT_DIST) {
+      state.activeTrace.push(pt);
+      state.moves += 1;
+      HydraSound.playMoveTick();
+      if (state.ripples.length < 24) {
+        state.ripples.push({ x: pt.x, y: pt.y, r: 4, maxR: 26, alpha: 0.45 });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function sealBoundary() {
+    if (state.mode !== "playing") return;
+
+    // Prevent repeated sealing when there is no valid active trace
+    if (state.activeTrace.length < MIN_SEAL_POINTS) {
+      HydraSound.playError();
+      showToast(`Need at least ${MIN_SEAL_POINTS} trace points to seal.`, "error");
+      return;
+    }
+
+    const metrics = computeAreaMetrics(state.activeTrace);
+    if (metrics.units < MIN_SEAL_AREA) {
+      HydraSound.playError();
+      showToast(`Area too small (${metrics.units.toFixed(2)}). Trace a wider loop.`, "error");
+      return;
+    }
+
+    const polyPoints = state.activeTrace.map((p) => ({ x: p.x, y: p.y }));
+    const center = polygonCentroid(polyPoints);
+
+    state.committedPolygons.push({
+      points: polyPoints,
+      area: metrics.units,
+      signedArea: metrics.signedUnits,
+      orientation: metrics.orientation,
+      flash: 1.0
+    });
+
+    // Update committed area cleanly without double counting
+    state.committedArea = state.committedPolygons.reduce((sum, poly) => sum + poly.area, 0);
+
+    // Clear active trace immediately to prevent repeated sealing of the same loop
+    state.activeTrace = [];
+
+    // Visual & audio feedback
+    spawnBurst(center.x, center.y, metrics.signedPx > 0 ? "#38e8f5" : "#2ce8a2", 22);
+    state.floatingTexts.push({
+      x: center.x,
+      y: center.y,
+      text: `+${metrics.units.toFixed(2)} (${metrics.signedPx > 0 ? "CW" : "CCW"})`,
+      color: "#2ce8a2",
+      life: 1.5
+    });
+    HydraSound.playSeal(metrics.signedPx);
+    showToast(`Sealed +${metrics.units.toFixed(2)} units • Total: ${state.committedArea.toFixed(2)}`, "success");
+    updateHUD();
+
+    if (state.committedArea >= state.level.targetArea) {
+      setTimeout(() => {
+        if (state.mode === "playing") triggerVictory();
+      }, 360);
+    }
+  }
+
+  function clearActiveTrace() {
+    if (state.mode !== "playing") return;
+    if (state.activeTrace.length === 0) {
+      showToast("No active trace to clear.", "info");
+      return;
+    }
+
+    // Spawn cyan dissolve particles along the cleared active trace
+    const step = Math.max(1, Math.floor(state.activeTrace.length / 18));
+    for (let i = 0; i < state.activeTrace.length; i += step) {
+      const p = state.activeTrace[i];
+      spawnBurst(p.x, p.y, "#38e8f5", 2);
+    }
+
+    // Remove ONLY the active unsealed trace; committedPolygons remain untouched
+    state.activeTrace = [];
+    HydraSound.playClear();
+    showToast("Active trace cleared (committed area kept).", "info");
+    updateHUD();
+  }
+
+  function spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 40 + Math.random() * 110;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 2 + Math.random() * 2.8,
+        color,
+        life: 0.5 + Math.random() * 0.45,
+        maxLife: 0.95
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * Collision Detection
+   * ------------------------------------------------------------------ */
+  function resolveCollisions(pos) {
+    let hit = false;
+
+    // Canvas bounds
+    if (pos.x < WHEEL_RADIUS + 4) {
+      pos.x = WHEEL_RADIUS + 4;
+      hit = true;
+    } else if (pos.x > CANVAS_WIDTH - WHEEL_RADIUS - 4) {
+      pos.x = CANVAS_WIDTH - WHEEL_RADIUS - 4;
+      hit = true;
+    }
+    if (pos.y < WHEEL_RADIUS + 4) {
+      pos.y = WHEEL_RADIUS + 4;
+      hit = true;
+    } else if (pos.y > CANVAS_HEIGHT - WHEEL_RADIUS - 4) {
+      pos.y = CANVAS_HEIGHT - WHEEL_RADIUS - 4;
+      hit = true;
+    }
+
+    // Level obstacles
+    for (const obs of state.level.obstacles) {
+      if (obs.type === "circle") {
+        const dx = pos.x - obs.x;
+        const dy = pos.y - obs.y;
+        const d = Math.hypot(dx, dy);
+        const minD = obs.r + WHEEL_RADIUS;
+        if (d < minD) {
+          const nx = d > 0.0001 ? dx / d : 1;
+          const ny = d > 0.0001 ? dy / d : 0;
+          pos.x = obs.x + nx * minD;
+          pos.y = obs.y + ny * minD;
+          hit = true;
+        }
+      } else if (obs.type === "rect") {
+        const closestX = clamp(pos.x, obs.x, obs.x + obs.w);
+        const closestY = clamp(pos.y, obs.y, obs.y + obs.h);
+        const dx = pos.x - closestX;
+        const dy = pos.y - closestY;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < WHEEL_RADIUS * WHEEL_RADIUS) {
+          const d = Math.sqrt(dSq);
+          if (d > 0.0001) {
+            const push = WHEEL_RADIUS - d;
+            pos.x += (dx / d) * push;
+            pos.y += (dy / d) * push;
+          } else {
+            pos.y = obs.y - WHEEL_RADIUS;
+          }
+          hit = true;
+        }
+      }
+    }
+
+    return hit;
+  }
+
+  /* ------------------------------------------------------------------
+   * Input Handling (Single-binding, no duplicates)
+   * ------------------------------------------------------------------ */
+  function getCanvasCoords(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = CANVAS_WIDTH / rect.width;
+    const scaleY = CANVAS_HEIGHT / rect.height;
+    return {
+      x: (evt.clientX - rect.left) * scaleX,
+      y: (evt.clientY - rect.top) * scaleY
+    };
+  }
+
+  function handlePointerDown(evt) {
+    if (state.mode !== "playing") return;
+    HydraSound.unlock();
+    state.isDragging = true;
+    canvas.setPointerCapture?.(evt.pointerId);
+    const p = getCanvasCoords(evt);
+    moveWheelToward(p.x, p.y, true);
+  }
+
+  function handlePointerMove(evt) {
+    if (!state.isDragging || state.mode !== "playing") return;
+    const p = getCanvasCoords(evt);
+    moveWheelToward(p.x, p.y, false);
+  }
+
+  function handlePointerUp(evt) {
+    if (!state.isDragging) return;
+    state.isDragging = false;
+    canvas.releasePointerCapture?.(evt.pointerId);
+  }
+
+  function moveWheelToward(targetX, targetY, startPoint) {
+    const prevX = state.wheel.x;
+    const prevY = state.wheel.y;
+    const pos = { x: targetX, y: targetY };
+    const hit = resolveCollisions(pos);
+    state.wheel.x = pos.x;
+    state.wheel.y = pos.y;
+    const moveDist = Math.hypot(pos.x - prevX, pos.y - prevY);
+    if (moveDist > 0.5) {
+      state.wheel.angle += moveDist * 0.12;
+    }
+    if (hit) {
+      state.wheel.bumpFlash = 0.28;
+      HydraSound.playBump();
+    }
+    if (startPoint || moveDist > 1.5) {
+      appendTracePoint(state.wheel.x, state.wheel.y);
+      updateHUD();
+    }
+  }
+
+  function handleKeyDown(evt) {
+    const key = evt.key.toLowerCase();
+    const navKeys = ["arrowup", "arrowdown", "arrowleft", "arrowright", " "];
+    if (state.screen === "game" && navKeys.includes(key)) {
+      evt.preventDefault();
+    }
+
+    if (key === "p" || key === "escape") {
+      if (state.screen === "game") togglePause();
+      return;
+    }
+
+    if (state.mode !== "playing") return;
+    HydraSound.unlock();
+
+    if (key === "enter") {
+      evt.preventDefault();
+      sealBoundary();
+      return;
+    }
+    if (key === "c" || key === "backspace") {
+      evt.preventDefault();
+      clearActiveTrace();
+      return;
+    }
+    if (key === "r") {
+      startLevel(state.levelIndex);
+      return;
+    }
+
+    state.keys.add(key);
+  }
+
+  function handleKeyUp(evt) {
+    state.keys.delete(evt.key.toLowerCase());
+  }
+
+  /* ------------------------------------------------------------------
+   * Update Loop
+   * ------------------------------------------------------------------ */
+  function update(dt) {
+    state.waterTime += dt;
+
+    if (state.mode !== "playing") {
+      updateEffects(dt);
+      return;
+    }
+
+    // Timer countdown
+    state.timeLeft -= dt;
+    const secLeft = Math.ceil(state.timeLeft);
+    if (secLeft <= 10 && secLeft > 0 && secLeft !== state.lastWarnSecond) {
+      state.lastWarnSecond = secLeft;
+      HydraSound.playTimerWarn();
+    }
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      updateHUD();
+      triggerFailure();
+      return;
+    }
+
+    // Keyboard movement with smooth aquatic velocity
+    let ix = 0;
+    let iy = 0;
+    if (state.keys.has("w") || state.keys.has("arrowup")) iy -= 1;
+    if (state.keys.has("s") || state.keys.has("arrowdown")) iy += 1;
+    if (state.keys.has("a") || state.keys.has("arrowleft")) ix -= 1;
+    if (state.keys.has("d") || state.keys.has("arrowright")) ix += 1;
+
+    if (ix !== 0 || iy !== 0) {
+      const mag = Math.hypot(ix, iy);
+      ix /= mag;
+      iy /= mag;
+      const spd = state.settings.speed;
+      state.wheel.vx += (ix * spd - state.wheel.vx) * Math.min(1, dt * 14);
+      state.wheel.vy += (iy * spd - state.wheel.vy) * Math.min(1, dt * 14);
+    } else {
+      const drag = Math.pow(0.001, dt);
+      state.wheel.vx *= drag;
+      state.wheel.vy *= drag;
+    }
+
+    const speedMag = Math.hypot(state.wheel.vx, state.wheel.vy);
+    if (speedMag > 4) {
+      const pos = {
+        x: state.wheel.x + state.wheel.vx * dt,
+        y: state.wheel.y + state.wheel.vy * dt
+      };
+      const hit = resolveCollisions(pos);
+      const stepDist = Math.hypot(pos.x - state.wheel.x, pos.y - state.wheel.y);
+      state.wheel.x = pos.x;
+      state.wheel.y = pos.y;
+      state.wheel.angle += stepDist * 0.14;
+
+      if (hit) {
+        state.wheel.bumpFlash = 0.25;
+        HydraSound.playBump();
+      }
+      if (ix !== 0 || iy !== 0) {
+        appendTracePoint(state.wheel.x, state.wheel.y);
+      }
+    }
+
+    if (state.wheel.bumpFlash > 0) {
+      state.wheel.bumpFlash = Math.max(0, state.wheel.bumpFlash - dt);
+    }
+
+    updateEffects(dt);
+    updateHUD();
+  }
+
+  function updateEffects(dt) {
+    for (let i = state.committedPolygons.length - 1; i >= 0; i--) {
+      if (state.committedPolygons[i].flash > 0) {
+        state.committedPolygons[i].flash = Math.max(0, state.committedPolygons[i].flash - dt * 1.4);
+      }
+    }
+
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const r = state.ripples[i];
+      r.r += dt * 36;
+      r.alpha -= dt * 0.65;
+      if (r.alpha <= 0 || r.r >= r.maxR) state.ripples.splice(i, 1);
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+      const f = state.floatingTexts[i];
+      f.y -= dt * 28;
+      f.life -= dt;
+      if (f.life <= 0) state.floatingTexts.splice(i, 1);
+    }
+  }
+
+  /* ------------------------------------------------------------------
+   * Canvas Rendering
+   * ------------------------------------------------------------------ */
+  function render() {
+    // Deep ocean base gradient
+    const bg = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    bg.addColorStop(0, "#041628");
+    bg.addColorStop(0.5, "#06253f");
+    bg.addColorStop(1, "#041c31");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    // Braided aqueduct water channels
+    drawChannels();
+
+    // Animated water current lines
+    drawWaterCurrents();
+
+    // Measurement Grid Assistance
+    if (state.settings.grid) drawGrid();
+
+    // Ripples
+    for (const r of state.ripples) {
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(56, 232, 245, ${r.alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Committed (sealed) polygons
+    drawCommittedPolygons();
+
+    // Active unsealed trace + live area preview
+    drawActiveTrace();
+
+    // Aqueduct obstacles (piers & islands)
+    drawObstacles();
+
+    // Particles
+    for (const p of state.particles) {
+      const alpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Glowing planimeter wheel
+    drawWheel();
+
+    // Floating area callouts
+    ctx.font = "700 14px Consolas, monospace";
+    ctx.textAlign = "center";
+    for (const f of state.floatingTexts) {
+      ctx.globalAlpha = clamp(f.life / 1.5, 0, 1);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawChannels() {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const ch of state.level.channels) {
+      ctx.beginPath();
+      ch.points.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      });
+      ctx.strokeStyle = "rgba(14, 139, 149, 0.22)";
+      ctx.lineWidth = ch.width + 10;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(24, 184, 192, 0.14)";
+      ctx.lineWidth = ch.width - 10;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWaterCurrents() {
+    ctx.save();
+    ctx.strokeStyle = "rgba(143, 244, 252, 0.08)";
+    ctx.lineWidth = 1.5;
+    for (let y = 36; y < CANVAS_HEIGHT; y += 54) {
+      ctx.beginPath();
+      for (let x = 0; x <= CANVAS_WIDTH; x += 24) {
+        const wave = Math.sin(x * 0.018 + state.waterTime * 1.6 + y * 0.05) * 6;
+        if (x === 0) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 232, 245, 0.09)";
+    ctx.lineWidth = 1;
+    const step = 45;
+    for (let x = step; x < CANVAS_WIDTH; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, CANVAS_HEIGHT);
+      ctx.stroke();
+    }
+    for (let y = step; y < CANVAS_HEIGHT; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(CANVAS_WIDTH, y);
+      ctx.stroke();
+    }
+
+    // Subtle scale indicator
+    ctx.fillStyle = "rgba(143, 244, 252, 0.35)";
+    ctx.font = "600 10px Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("GRID: 45px  |  SCALE: 1000 px² = 1.00 unit", 12, CANVAS_HEIGHT - 10);
+    ctx.restore();
+  }
+
+  function drawCommittedPolygons() {
+    for (const poly of state.committedPolygons) {
+      if (poly.points.length < 3) continue;
+      ctx.save();
+      ctx.beginPath();
+      poly.points.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+
+      const flashAlpha = poly.flash * 0.35;
+      ctx.fillStyle = `rgba(44, 232, 162, ${(0.18 + flashAlpha).toFixed(3)})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(44, 232, 162, ${(0.72 + poly.flash * 0.28).toFixed(3)})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      const c = polygonCentroid(poly.points);
+      ctx.fillStyle = "#c8ffea";
+      ctx.font = "700 13px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(poly.area.toFixed(2), c.x, c.y + 4);
+      ctx.restore();
+    }
+  }
+
+  function drawActiveTrace() {
+    const pts = state.activeTrace;
+    if (pts.length === 0) return;
+
+    ctx.save();
+    // Live translucent fill preview
+    if (state.settings.preview && pts.length >= 3) {
+      const metrics = computeAreaMetrics(pts);
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = metrics.signedPx > 0 ? "rgba(56, 232, 245, 0.16)" : "rgba(44, 232, 162, 0.16)";
+      ctx.fill();
+    }
+
+    // Active trace stroke
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = "#38e8f5";
+    ctx.lineWidth = 2.8;
+    ctx.shadowColor = "rgba(56, 232, 245, 0.7)";
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Dashed closing vector preview
+    if (state.settings.preview && pts.length >= 2) {
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      ctx.lineTo(pts[0].x, pts[0].y);
+      ctx.strokeStyle = "rgba(143, 244, 252, 0.65)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Start anchor marker
+    ctx.beginPath();
+    ctx.arc(pts[0].x, pts[0].y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#041526";
+    ctx.fill();
+    ctx.strokeStyle = "#2ce8a2";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    ctx.save();
+    for (const obs of state.level.obstacles) {
+      if (obs.type === "circle") {
+        const grad = ctx.createRadialGradient(obs.x - 8, obs.y - 8, 4, obs.x, obs.y, obs.r);
+        grad.addColorStop(0, "#1c4a6b");
+        grad.addColorStop(1, "#0a2033");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(143, 244, 252, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (obs.type === "rect") {
+        ctx.fillStyle = "#0d2942";
+        ctx.strokeStyle = "rgba(143, 244, 252, 0.42)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+        } else {
+          ctx.rect(obs.x, obs.y, obs.w, obs.h);
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawWheel() {
+    const { x, y, angle, bumpFlash } = state.wheel;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Outer glow halo
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, WHEEL_RADIUS * 2.2);
+    glow.addColorStop(0, bumpFlash > 0 ? "rgba(255, 91, 110, 0.55)" : "rgba(56, 232, 245, 0.45)");
+    glow.addColorStop(1, "rgba(56, 232, 245, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, WHEEL_RADIUS * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating spokes
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.strokeStyle = bumpFlash > 0 ? "#ff9ba7" : "#8ff4fc";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 2) * i;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 3, Math.sin(a) * 3);
+      ctx.lineTo(Math.cos(a) * (WHEEL_RADIUS - 2), Math.sin(a) * (WHEEL_RADIUS - 2));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Outer rim
+    ctx.beginPath();
+    ctx.arc(0, 0, WHEEL_RADIUS, 0, Math.PI * 2);
+    ctx.strokeStyle = bumpFlash > 0 ? "#ff5b6e" : "#38e8f5";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Center hub
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#eaf8ff";
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------
+   * Main RAF Loop
+   * ------------------------------------------------------------------ */
+  function loop(timestamp) {
+    if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - state.lastFrameTime) / 1000);
+    state.lastFrameTime = timestamp;
+
+    if (state.screen === "game") {
+      update(dt);
+      render();
+    }
+
+    state.rafId = requestAnimationFrame(loop);
+  }
+
+  /* ------------------------------------------------------------------
+   * Bind All Events Once
+   * ------------------------------------------------------------------ */
+  function bindEvents() {
+    // Home buttons
+    document.getElementById("btn-home-play").addEventListener("click", () => {
+      HydraSound.unlock();
+      HydraSound.playClick();
+      const targetIdx = clamp(state.progress.unlockedLevel - 1, 0, LEVELS.length - 1);
+      startLevel(targetIdx);
+    });
+    document.getElementById("btn-home-levels").addEventListener("click", () => {
+      HydraSound.unlock();
+      HydraSound.playClick();
+      showScreen("levels");
+    });
+    document.getElementById("btn-home-instructions").addEventListener("click", () => {
+      HydraSound.unlock();
+      HydraSound.playClick();
+      showScreen("instructions");
+    });
+    document.getElementById("btn-home-settings").addEventListener("click", () => {
+      HydraSound.unlock();
+      HydraSound.playClick();
+      showScreen("settings");
+    });
+
+    // Instructions buttons
+    document.getElementById("btn-instructions-back").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+    document.getElementById("btn-instructions-play").addEventListener("click", () => {
+      HydraSound.unlock();
+      HydraSound.playClick();
+      startLevel(clamp(state.progress.unlockedLevel - 1, 0, LEVELS.length - 1));
+    });
+    document.getElementById("btn-instructions-levels").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("levels");
+    });
+
+    // Levels screen
+    document.getElementById("btn-levels-back").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+
+    // Settings screen
+    document.getElementById("btn-settings-back").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+    ui.settingSfx.addEventListener("change", () => {
+      state.settings.sfx = ui.settingSfx.checked;
+      HydraSound.setEnabled(state.settings.sfx);
+      saveSettings();
+      if (state.settings.sfx) HydraSound.playClick();
+    });
+    ui.settingGrid.addEventListener("change", () => {
+      state.settings.grid = ui.settingGrid.checked;
+      saveSettings();
+      HydraSound.playClick();
+    });
+    ui.settingPreview.addEventListener("change", () => {
+      state.settings.preview = ui.settingPreview.checked;
+      saveSettings();
+      HydraSound.playClick();
+    });
+    ui.settingSpeed.addEventListener("input", () => {
+      state.settings.speed = Number(ui.settingSpeed.value);
+      ui.settingSpeedValue.textContent = String(state.settings.speed);
+      saveSettings();
+    });
+    document.getElementById("btn-reset-progress").addEventListener("click", () => {
+      state.progress = defaultProgress();
+      saveProgress();
+      updateHomeStats();
+      HydraSound.playClear();
+      showToast("Saved progress has been reset.", "info");
+    });
+
+    // Gameplay action bar
+    document.getElementById("btn-seal").addEventListener("click", () => {
+      HydraSound.unlock();
+      sealBoundary();
+    });
+    document.getElementById("btn-clear-trace").addEventListener("click", () => {
+      HydraSound.unlock();
+      clearActiveTrace();
+    });
+    document.getElementById("btn-pause").addEventListener("click", togglePause);
+    document.getElementById("btn-restart").addEventListener("click", () => {
+      HydraSound.playClick();
+      startLevel(state.levelIndex);
+    });
+    document.getElementById("btn-game-levels").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("levels");
+    });
+    document.getElementById("btn-game-home").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+
+    // Pause overlay buttons
+    document.getElementById("btn-pause-resume").addEventListener("click", resumeGame);
+    document.getElementById("btn-pause-restart").addEventListener("click", () => {
+      HydraSound.playClick();
+      startLevel(state.levelIndex);
+    });
+    document.getElementById("btn-pause-levels").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("levels");
+    });
+    document.getElementById("btn-pause-home").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+
+    // Victory overlay buttons
+    document.getElementById("btn-victory-next").addEventListener("click", () => {
+      HydraSound.playClick();
+      if (state.levelIndex < LEVELS.length - 1) startLevel(state.levelIndex + 1);
+      else showScreen("levels");
+    });
+    document.getElementById("btn-victory-replay").addEventListener("click", () => {
+      HydraSound.playClick();
+      startLevel(state.levelIndex);
+    });
+    document.getElementById("btn-victory-levels").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("levels");
+    });
+    document.getElementById("btn-victory-home").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+
+    // Failure overlay buttons
+    document.getElementById("btn-failure-replay").addEventListener("click", () => {
+      HydraSound.playClick();
+      startLevel(state.levelIndex);
+    });
+    document.getElementById("btn-failure-levels").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("levels");
+    });
+    document.getElementById("btn-failure-home").addEventListener("click", () => {
+      HydraSound.playClick();
+      showScreen("home");
+    });
+
+    // Canvas pointer controls
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.addEventListener("pointerup", handlePointerUp);
+    canvas.addEventListener("pointercancel", handlePointerUp);
+
+    // Keyboard controls
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+  }
+
+  /* ------------------------------------------------------------------
+   * Initialization
+   * ------------------------------------------------------------------ */
+  function init() {
+    applySettingsToUI();
+    updateHomeStats();
+    bindEvents();
+    state.rafId = requestAnimationFrame(loop);
+  }
+
+  init();
+})();
