@@ -1188,7 +1188,10 @@
     if (pts.length === 0) return;
 
     ctx.save();
-    // Live translucent fill preview
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Live translucent polygon preview (read-only over stored trace points)
     if (state.settings.preview && pts.length >= 3) {
       const metrics = computeAreaMetrics(pts);
       ctx.beginPath();
@@ -1197,19 +1200,51 @@
         else ctx.lineTo(pt.x, pt.y);
       });
       ctx.closePath();
-      ctx.fillStyle = metrics.signedPx > 0 ? "rgba(56, 232, 245, 0.16)" : "rgba(44, 232, 162, 0.16)";
+      ctx.fillStyle =
+        metrics.signedPx > 0
+          ? "rgba(56, 232, 245, 0.18)"
+          : "rgba(44, 232, 162, 0.18)";
       ctx.fill();
+
+      // Subtle enclosed border outline
+      ctx.strokeStyle =
+        metrics.signedPx > 0
+          ? "rgba(56, 232, 245, 0.28)"
+          : "rgba(44, 232, 162, 0.28)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Floating live area readout at centroid
+      const center = polygonCentroid(pts);
+      ctx.fillStyle = "rgba(214, 251, 255, 0.88)";
+      ctx.font = "700 12px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        `${metrics.units.toFixed(2)} ${metrics.signedPx > 0 ? "CW" : "CCW"}`,
+        center.x,
+        center.y + 4
+      );
     }
 
-    // Active trace stroke
+    // Outer soft aqua glow pass
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.strokeStyle = "rgba(56, 232, 245, 0.28)";
+    ctx.lineWidth = 7.5;
+    ctx.stroke();
+
+    // Crisp consistent aqua boundary path
     ctx.beginPath();
     pts.forEach((pt, idx) => {
       if (idx === 0) ctx.moveTo(pt.x, pt.y);
       else ctx.lineTo(pt.x, pt.y);
     });
     ctx.strokeStyle = "#38e8f5";
-    ctx.lineWidth = 2.8;
-    ctx.shadowColor = "rgba(56, 232, 245, 0.7)";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "rgba(56, 232, 245, 0.78)";
     ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.shadowBlur = 0;
@@ -1220,19 +1255,19 @@
       ctx.beginPath();
       ctx.moveTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
       ctx.lineTo(pts[0].x, pts[0].y);
-      ctx.strokeStyle = "rgba(143, 244, 252, 0.65)";
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(150, 245, 253, 0.72)";
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
     // Start anchor marker
     ctx.beginPath();
-    ctx.arc(pts[0].x, pts[0].y, 6, 0, Math.PI * 2);
+    ctx.arc(pts[0].x, pts[0].y, 6.5, 0, Math.PI * 2);
     ctx.fillStyle = "#041526";
     ctx.fill();
     ctx.strokeStyle = "#2ce8a2";
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
     ctx.restore();
