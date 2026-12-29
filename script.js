@@ -337,7 +337,8 @@
       const unlocked = lvl.id <= state.progress.unlockedLevel;
       const done = Boolean(state.progress.completed[lvl.id]);
       const card = document.createElement("article");
-      card.className = `level-card ${unlocked ? "unlocked" : "locked"}`;
+      const statusClass = done ? "completed" : unlocked ? "unlocked" : "locked";
+      card.className = `level-card ${statusClass}`;
 
       const diffClass =
         lvl.difficulty === "Easy"
@@ -346,11 +347,17 @@
           ? "badge-medium"
           : "badge-hard";
 
+      const statusBadge = done
+        ? `<span class="level-status-pill status-completed">&#10003; Completed</span>`
+        : unlocked
+        ? `<span class="level-status-pill status-unlocked">&#9654; Unlocked</span>`
+        : `<span class="level-status-pill status-locked">&#128274; Locked</span>`;
+
       const bestText = done
         ? `Best: ${state.progress.bestTimes[lvl.id] || 0}s left • ${state.progress.bestMoves[lvl.id] || 0} moves`
         : unlocked
         ? "Ready to survey"
-        : "Locked";
+        : "Complete previous sector to unlock";
 
       card.innerHTML = `
         <div class="level-card-top">
@@ -364,12 +371,13 @@
         <div class="level-meta">
           <span>Target: <strong>${lvl.targetArea}</strong></span>
           <span>Time: <strong>${lvl.timeLimit}s</strong></span>
+          ${statusBadge}
         </div>
         <div class="level-card-footer">
           <span class="level-best">${bestText}</span>
-          <button class="btn ${unlocked ? "btn-primary" : "btn-secondary"} btn-sm" type="button" ${
+          <button class="btn ${done ? "btn-teal" : unlocked ? "btn-primary" : "btn-secondary"} btn-sm" type="button" ${
         unlocked ? "" : "disabled"
-      } data-level-idx="${idx}">${unlocked ? (done ? "Replay" : "Start") : "Locked"}</button>
+      } data-level-idx="${idx}">${done ? "Replay" : unlocked ? "Start" : "Locked"}</button>
         </div>
       `;
 
@@ -416,8 +424,16 @@
    * Level Lifecycle
    * ------------------------------------------------------------------ */
   function startLevel(index) {
-    state.levelIndex = clamp(index, 0, LEVELS.length - 1);
-    state.level = LEVELS[state.levelIndex];
+    const safeIdx = clamp(index, 0, LEVELS.length - 1);
+    const targetLevel = LEVELS[safeIdx];
+    // Strict sequential unlock guard: locked levels cannot start gameplay
+    if (targetLevel.id > state.progress.unlockedLevel) {
+      HydraSound.playError();
+      showToast(`Sector ${targetLevel.id} is locked. Complete Sector ${targetLevel.id - 1} first.`, "error");
+      return;
+    }
+    state.levelIndex = safeIdx;
+    state.level = targetLevel;
     state.wheel = {
       x: state.level.start.x,
       y: state.level.start.y,
