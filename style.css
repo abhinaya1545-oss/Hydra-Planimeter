@@ -214,11 +214,18 @@ body::before {
 }
 
 .home-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(190px, 230px));
   justify-content: center;
   gap: 14px;
+  width: 100%;
+  max-width: 484px;
   margin-bottom: 30px;
+}
+
+.home-actions .btn {
+  width: 100%;
+  min-height: 48px;
 }
 
 .home-stats-strip {
@@ -273,11 +280,17 @@ body::before {
 }
 
 .btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.985);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(56, 232, 245, 0.2), var(--shadow-glow);
 }
 
 .btn:disabled {
