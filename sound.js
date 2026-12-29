@@ -22,7 +22,7 @@
     unlock() {
       const ctx = this.init();
       if (ctx && ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
+        ctx.resume().catch(() => { });
       }
     },
 
@@ -35,7 +35,7 @@
       const ctx = this.init();
       if (!ctx) return;
       if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
+        ctx.resume().catch(() => { });
       }
 
       const now = ctx.currentTime + delay;
