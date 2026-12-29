@@ -1020,18 +1020,57 @@
   }
 
   function drawWaterCurrents() {
+    const t = state.waterTime;
     ctx.save();
-    ctx.strokeStyle = "rgba(143, 244, 252, 0.08)";
-    ctx.lineWidth = 1.5;
-    for (let y = 36; y < CANVAS_HEIGHT; y += 54) {
+
+    // Subtle drifting radial caustic glow
+    const glowX = CANVAS_WIDTH * (0.5 + Math.sin(t * 0.28) * 0.24);
+    const glowY = CANVAS_HEIGHT * (0.48 + Math.cos(t * 0.22) * 0.16);
+    const caustic = ctx.createRadialGradient(glowX, glowY, 20, glowX, glowY, 280);
+    caustic.addColorStop(0, "rgba(56, 232, 245, 0.08)");
+    caustic.addColorStop(0.55, "rgba(25, 195, 204, 0.03)");
+    caustic.addColorStop(1, "rgba(2, 18, 41, 0)");
+    ctx.fillStyle = caustic;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    // Layer 1: deep slow teal currents
+    ctx.strokeStyle = "rgba(14, 139, 149, 0.12)";
+    ctx.lineWidth = 2.2;
+    for (let y = 42; y < CANVAS_HEIGHT; y += 64) {
       ctx.beginPath();
-      for (let x = 0; x <= CANVAS_WIDTH; x += 24) {
-        const wave = Math.sin(x * 0.018 + state.waterTime * 1.6 + y * 0.05) * 6;
+      for (let x = 0; x <= CANVAS_WIDTH; x += 36) {
+        const wave = Math.sin(x * 0.012 + t * 0.85 + y * 0.03) * 8;
         if (x === 0) ctx.moveTo(x, y + wave);
         else ctx.lineTo(x, y + wave);
       }
       ctx.stroke();
     }
+
+    // Layer 2: mid cyan wave filaments
+    ctx.strokeStyle = "rgba(56, 232, 245, 0.085)";
+    ctx.lineWidth = 1.4;
+    for (let y = 26; y < CANVAS_HEIGHT; y += 54) {
+      ctx.beginPath();
+      for (let x = 0; x <= CANVAS_WIDTH; x += 30) {
+        const wave =
+          Math.sin(x * 0.02 + t * 1.45 + y * 0.05) * 5 +
+          Math.cos(x * 0.011 - t * 0.65) * 2.5;
+        if (x === 0) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+
+    // Layer 3: moving highlight flecks
+    ctx.fillStyle = "rgba(150, 245, 253, 0.14)";
+    for (let i = 0; i < 12; i++) {
+      const fx = ((i * 89 + t * (16 + (i % 3) * 8)) % (CANVAS_WIDTH + 40)) - 20;
+      const fy = ((i * 53) % (CANVAS_HEIGHT - 60)) + 30 + Math.sin(t * 1.2 + i) * 6;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, 12, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
