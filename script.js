@@ -13,11 +13,11 @@
   const MIN_SEAL_AREA = 0.25;
   const MIN_POINT_DIST = 4;
   const WHEEL_RADIUS = 19;
-  const STORAGE_PROGRESS_KEY = "hydra_planimeter_progress_v1";
+  const STORAGE_PROGRESS_KEY = "hydraUnlockedLevel_v2";
   const STORAGE_SETTINGS_KEY = "hydra_planimeter_settings_v1";
 
   /* ------------------------------------------------------------------
-   * Level Definitions (4 sequential sectors)
+   * Level Definitions (5 sequential sectors)
    * ------------------------------------------------------------------ */
   const LEVELS = [
     {
@@ -217,9 +217,19 @@
     try {
       const raw = localStorage.getItem(STORAGE_PROGRESS_KEY);
       if (!raw) return defaultProgress();
+      // Support both plain integer ("2") and structured JSON under hydraUnlockedLevel_v2
+      const asNum = Number(raw);
+      if (Number.isFinite(asNum) && asNum >= 1) {
+        return {
+          unlockedLevel: clamp(Math.floor(asNum), 1, LEVELS.length),
+          completed: {},
+          bestTimes: {},
+          bestMoves: {}
+        };
+      }
       const parsed = JSON.parse(raw);
       return {
-        unlockedLevel: clamp(Number(parsed.unlockedLevel) || 1, 1, LEVELS.length),
+        unlockedLevel: clamp(Math.floor(Number(parsed.unlockedLevel) || 1), 1, LEVELS.length),
         completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
         bestTimes: parsed.bestTimes && typeof parsed.bestTimes === "object" ? parsed.bestTimes : {},
         bestMoves: parsed.bestMoves && typeof parsed.bestMoves === "object" ? parsed.bestMoves : {}
