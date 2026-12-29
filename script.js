@@ -11,7 +11,7 @@
   const AREA_SCALE = 1000;
   const MIN_SEAL_POINTS = 3;
   const MIN_SEAL_AREA = 0.25;
-  const MIN_POINT_DIST = 6;
+  const MIN_POINT_DIST = 4;
   const WHEEL_RADIUS = 19;
   const STORAGE_PROGRESS_KEY = "hydra_planimeter_progress_v1";
   const STORAGE_SETTINGS_KEY = "hydra_planimeter_settings_v1";
@@ -545,24 +545,37 @@
    * Tracing, Sealing & Clear Effects
    * ------------------------------------------------------------------ */
   function appendTracePoint(x, y) {
-    const pt = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    const target = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
     const len = state.activeTrace.length;
     if (len === 0) {
-      state.activeTrace.push(pt);
+      state.activeTrace.push(target);
       HydraSound.playPoint();
       return true;
     }
+
     const last = state.activeTrace[len - 1];
-    if (dist(last, pt) >= MIN_POINT_DIST) {
-      state.activeTrace.push(pt);
-      state.moves += 1;
-      HydraSound.playMoveTick();
-      if (state.ripples.length < 24) {
-        state.ripples.push({ x: pt.x, y: pt.y, r: 4, maxR: 26, alpha: 0.45 });
+    const d = dist(last, target);
+    // Ignore stationary or sub-threshold jitter
+    if (d < MIN_POINT_DIST) return false;
+
+    // Smoothly interpolate every ~4px in chronological order
+    const steps = Math.max(1, Math.floor(d / MIN_POINT_DIST));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const px = Math.round((last.x + (target.x - last.x) * t) * 10) / 10;
+      const py = Math.round((last.y + (target.y - last.y) * t) * 10) / 10;
+      const prev = state.activeTrace[state.activeTrace.length - 1];
+      if (!prev || dist(prev, { x: px, y: py }) >= MIN_POINT_DIST * 0.9) {
+        state.activeTrace.push({ x: px, y: py });
       }
-      return true;
     }
-    return false;
+
+    state.moves += 1;
+    HydraSound.playMoveTick();
+    if (state.ripples.length < 24) {
+      state.ripples.push({ x: target.x, y: target.y, r: 4, maxR: 26, alpha: 0.45 });
+    }
+    return true;
   }
 
   function sealBoundary() {
