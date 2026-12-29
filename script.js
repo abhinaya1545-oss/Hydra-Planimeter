@@ -352,6 +352,7 @@
     isDragging: false,
     particles: [],
     ripples: [],
+    wakeTrail: [],
     floatingTexts: [],
     waterTime: 0,
     lastFrameTime: 0,
@@ -538,6 +539,7 @@
     state.isDragging = false;
     state.particles = [];
     state.ripples = [];
+    state.wakeTrail = [];
     state.floatingTexts = [];
     state.mode = "playing";
 
@@ -645,6 +647,8 @@
     }
 
     state.moves += 1;
+    state.wakeTrail.push({ x: target.x, y: target.y, life: 1.0 });
+    if (state.wakeTrail.length > 18) state.wakeTrail.shift();
     HydraSound.playMoveTick();
     if (state.ripples.length < 24) {
       state.ripples.push({ x: target.x, y: target.y, r: 4, maxR: 26, alpha: 0.45 });
@@ -1108,6 +1112,11 @@
       }
     }
 
+    for (let i = state.wakeTrail.length - 1; i >= 0; i--) {
+      state.wakeTrail[i].life -= dt * 2.2;
+      if (state.wakeTrail[i].life <= 0) state.wakeTrail.splice(i, 1);
+    }
+
     for (let i = state.ripples.length - 1; i >= 0; i--) {
       const r = state.ripples[i];
       r.r += dt * 36;
@@ -1444,6 +1453,26 @@
 
   function drawObstacles() {
     ctx.save();
+    // Draw patrol tracks for moving obstacles so players can read their path
+    for (const obs of state.level.obstacles) {
+      if (!obs.range || !obs.speed) continue;
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(56, 232, 245, 0.24)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (obs.axis === "x") {
+        ctx.moveTo(obs.baseX - obs.range, obs.baseY);
+        ctx.lineTo(obs.baseX + obs.range, obs.baseY);
+      } else if (obs.axis === "y") {
+        ctx.moveTo(obs.baseX, obs.baseY - obs.range);
+        ctx.lineTo(obs.baseX, obs.baseY + obs.range);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     for (const obs of state.level.obstacles) {
       if (obs.type === "circle") {
         const grad = ctx.createRadialGradient(obs.x - 8, obs.y - 8, 4, obs.x, obs.y, obs.r);
@@ -1474,6 +1503,24 @@
   }
 
   function drawWheel() {
+    // Subtle aquatic wake trail behind the wheel
+    if (state.wakeTrail.length > 1) {
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let i = 1; i < state.wakeTrail.length; i++) {
+        const a = state.wakeTrail[i - 1];
+        const b = state.wakeTrail[i];
+        const alpha = Math.max(0, b.life) * 0.28;
+        ctx.strokeStyle = `rgba(150, 245, 253, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 2 + b.life * 7;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     const { x, y, angle, bumpFlash } = state.wheel;
     ctx.save();
     ctx.translate(x, y);
