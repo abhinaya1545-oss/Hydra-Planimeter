@@ -719,13 +719,25 @@
   /* ------------------------------------------------------------------
    * Input Handling (Single-binding, no duplicates)
    * ------------------------------------------------------------------ */
+  function configureCanvasResolution() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(CANVAS_WIDTH * dpr);
+    const targetH = Math.round(CANVAS_HEIGHT * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
   function getCanvasCoords(evt) {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: state.wheel.x, y: state.wheel.y };
     const scaleX = CANVAS_WIDTH / rect.width;
     const scaleY = CANVAS_HEIGHT / rect.height;
     return {
-      x: (evt.clientX - rect.left) * scaleX,
-      y: (evt.clientY - rect.top) * scaleY
+      x: clamp((evt.clientX - rect.left) * scaleX, 0, CANVAS_WIDTH),
+      y: clamp((evt.clientY - rect.top) * scaleY, 0, CANVAS_HEIGHT)
     };
   }
 
@@ -1387,12 +1399,14 @@
     // Keyboard controls
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("resize", configureCanvasResolution);
   }
 
   /* ------------------------------------------------------------------
    * Initialization
    * ------------------------------------------------------------------ */
   function init() {
+    configureCanvasResolution();
     applySettingsToUI();
     updateHomeStats();
     bindEvents();
