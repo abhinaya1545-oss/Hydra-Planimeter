@@ -372,22 +372,64 @@ body::before {
 }
 
 .info-card {
-  background: var(--bg-card);
+  background: linear-gradient(160deg, rgba(6, 30, 58, 0.88), rgba(2, 18, 41, 0.92));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm), var(--shadow-inset);
+}
+
+.card-tag {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: var(--cyan-tint);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-pill);
+  padding: 2px 10px;
 }
 
 .info-card h3 {
-  font-size: 0.98rem;
-  color: var(--cyan-soft);
-  margin-bottom: 6px;
+  font-size: 1.02rem;
+  color: var(--text-primary);
+  margin-bottom: 2px;
 }
 
 .info-card p,
 .info-card li {
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   color: var(--text-secondary);
+}
+
+.info-card ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.info-card li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.info-card li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan-glow);
 }
 
 .formula-box {
@@ -422,21 +464,23 @@ body::before {
 }
 
 .level-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(155deg, rgba(6, 30, 58, 0.88), rgba(2, 16, 36, 0.94));
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 210px;
+  box-shadow: var(--shadow-md), var(--shadow-inset);
   transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .level-card.unlocked:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--border-strong);
-  background: var(--bg-card-hover);
-  box-shadow: var(--shadow-glow);
+  background: linear-gradient(155deg, rgba(11, 50, 88, 0.92), rgba(4, 24, 52, 0.96));
+  box-shadow: var(--shadow-panel), var(--shadow-glow);
 }
 
 .level-card.locked {

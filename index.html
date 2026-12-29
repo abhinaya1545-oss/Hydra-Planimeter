@@ -81,35 +81,36 @@
 
         <div class="instructions-grid">
           <div class="info-card">
-            <h3>1. Move &amp; Trace</h3>
-            <p>
-              Use <span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span
-                class="key-badge">D</span>
-              or <span class="key-badge">Arrow Keys</span> to steer the wheel, or simply
-              <strong>click &amp; drag</strong> directly on the canvas.
-            </p>
+            <span class="card-tag">Movement</span>
+            <h3>Steer the Wheel</h3>
+            <ul>
+              <li><span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span class="key-badge">D</span> or <span class="key-badge">Arrow Keys</span> to glide smoothly.</li>
+              <li>Avoid aqueduct piers and stone islands; walls softly deflect the wheel.</li>
+            </ul>
           </div>
           <div class="info-card">
-            <h3>2. Seal Boundary</h3>
-            <p>
-              Press <span class="key-badge">Enter</span> or click <strong>Seal Boundary</strong>
-              when you have at least 3 distinct points. The active loop closes, commits its area,
-              and resets for your next trace.
-            </p>
+            <span class="card-tag">Tracing</span>
+            <h3>Draw Closed Loops</h3>
+            <ul>
+              <li><strong>Click &amp; drag</strong> on the canvas or move with the keyboard to leave a cyan trace.</li>
+              <li>Press <span class="key-badge">C</span> or <strong>Clear Trace</strong> to erase only the active unsealed loop.</li>
+            </ul>
           </div>
           <div class="info-card">
-            <h3>3. Clear Trace</h3>
-            <p>
-              Click <strong>Clear Trace</strong> or press <span class="key-badge">C</span> to
-              remove <em>only</em> the active unsealed trace. Your committed area stays safe.
-            </p>
+            <span class="card-tag">Sealing</span>
+            <h3>Commit the Boundary</h3>
+            <ul>
+              <li>Trace at least <strong>3 distinct points</strong> with a non-zero enclosed area.</li>
+              <li>Press <span class="key-badge">Enter</span> or click <strong>Seal Boundary</strong> to lock in the polygon.</li>
+            </ul>
           </div>
           <div class="info-card">
-            <h3>4. Avoid Obstacles</h3>
-            <p>
-              Concrete aqueduct piers and rocky islands block the wheel. Navigate around them to
-              reach each basin's target area before the timer runs out.
-            </p>
+            <span class="card-tag">Area Calculation</span>
+            <h3>Exact Shoelace Math</h3>
+            <ul>
+              <li>Both <strong>CW (+)</strong> and <strong>CCW (−)</strong> loops calculate signed area accurately.</li>
+              <li>Reach the sector's target area before the timer expires to unlock the next level.</li>
+            </ul>
           </div>
         </div>
 
